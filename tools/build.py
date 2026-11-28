@@ -25,8 +25,8 @@ SITE = {
     "description": "Luke Vehorn is a Charleston, South Carolina painter and woodblock printmaker working in portraiture and the figure: oil paintings, woodblock prints and mezzotints.",
     "instagram": "https://www.instagram.com/lukevehornart/",
     "instagram_handle": "@lukevehornart",
-    "facebook": None,   # add the page URL when confirmed
-    "pinterest": None,  # add the profile URL when confirmed
+    "facebook": "https://www.facebook.com/lukevehorn",
+    "pinterest": "https://www.pinterest.com/lukevehorn/",
     "heron": "https://heronandheir.com",
     # Web3Forms access key. Leave empty until the @lukevehorn.com key exists;
     # the forms then explain that they are not switched on yet.
@@ -234,7 +234,8 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
 <link rel="icon" href="{L.asset('assets/img/favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{L.asset('assets/img/favicon-32.png')}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{L.asset('assets/img/apple-touch-icon.png')}">
-<link rel="preload" href="{L.asset('assets/fonts/inter-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{L.asset('assets/fonts/schibsted-grotesk-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{L.asset('assets/fonts/ibm-plex-mono-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{L.asset('css/styles.css')}">
 {intro_boot}
 {ld}
@@ -341,50 +342,152 @@ def crumbs(L, items):
     return f'<nav class="crumbs" aria-label="Breadcrumb"><ol>{lis}</ol></nav>'
 
 
+def section_head(L, label, title, link=None, link_text=None, hid=None, tag="h2"):
+    a = f'<a class="text-link" href="{L.href(link)}">{link_text}</a>' if link else ""
+    idattr = f' id="{hid}"' if hid else ""
+    return f'''<header class="chapter">
+  <div class="chapter__text"><p class="label">{label}</p><{tag} class="display"{idattr}>{title}</{tag}></div>
+  {a}
+</header>'''
+
+
+def thumb(L, w, cls="", loading="lazy"):
+    m = IMG["work"][w["slug"]]
+    return (f'<img class="{cls}" src="{L.asset(f"assets/img/work/luke-vehorn-{w["slug"]}-{m["widths"][0]}.webp")}" '
+            f'width="{m["w"]}" height="{m["h"]}" alt="{esc(alt_text(w))}" loading="{loading}" decoding="async">')
+
+
+def framed_in(w):
+    """Size on the wall in inches: prints are matted and framed, paintings hang bare."""
+    if w["medium"] == "painting":
+        return w["h"], w["w"]
+    mat = 3.5 if w["h"] < 20 else 2.5
+    return w["h"] + 2 * (mat + .75), w["w"] + 2 * (mat + .75)
+
+
+def scale_svg(w):
+    """The work hung at gallery height beside a 5'9" figure, both to scale."""
+    if not w.get("h"):
+        return ""
+    fh, fw = framed_in(w)
+    eye, person = 57, 69
+    top = max(person, eye + fh / 2) + 6
+    s = 150 / top
+    base = 156
+    px = 18
+    head = person * s * 0.125
+    wx = 54
+    vbw = max(140, wx + fw * s + 14)
+    work_y = base - (eye + fh / 2) * s
+    frame = ""
+    if w["medium"] != "painting":
+        frame = f'<rect x="{wx}" y="{work_y:.1f}" width="{fw * s:.1f}" height="{fh * s:.1f}" fill="#fff" stroke="#4a4a4a" stroke-width="1"/>'
+        inset = (fh - w["h"]) / 2 * s
+        art = f'<rect x="{wx + inset:.1f}" y="{work_y + inset:.1f}" width="{w["w"] * s:.1f}" height="{w["h"] * s:.1f}" fill="#2b2b2b"/>'
+    else:
+        art = f'<rect x="{wx}" y="{work_y:.1f}" width="{fw * s:.1f}" height="{fh * s:.1f}" fill="#2b2b2b"/>'
+    return f'''<figure class="scale">
+  <svg viewBox="0 0 {vbw:.0f} 162" role="img" aria-label="{esc(w['title'])} shown to scale beside a five foot nine inch figure">
+    <line x1="0" x2="{vbw:.0f}" y1="{base}" y2="{base}" stroke="#cfcfca" stroke-width="1"/>
+    <circle cx="{px}" cy="{base - person * s + head / 2:.1f}" r="{head / 2:.1f}" fill="#c2c2bd"/>
+    <rect x="{px - person * s * .11:.1f}" y="{base - person * s + head * 1.1:.1f}" width="{person * s * .22:.1f}" height="{person * s - head * 1.1:.1f}" rx="{person * s * .07:.1f}" fill="#c2c2bd"/>
+    {frame}{art}
+  </svg>
+  <figcaption>To scale, hung at eye level beside a 5′9″ figure</figcaption>
+</figure>'''
+
+
 def work_card(L, w, sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw"):
     r = ratio(w)
     size = size_short(w)
-    meta = esc(w["technique"]) + (f" · {size}" if size else "")
-    return f'''<li class="tile" data-subject="{w['subject']}" style="--r:{r:.4f}">
+    return f'''<li class="tile" data-subject="{w['subject']}" data-medium="{w['medium']}" style="--r:{r:.4f}">
   <a href="{L.href(work_path(w))}">
     <span class="tile__img">{picture(L, w, sizes)}</span>
-    <span class="tile__cap"><span class="tile__title">{esc(w['title'])}</span><span class="tile__meta">{meta}</span></span>
+    <span class="tile__cap"><span class="tile__title">{esc(w['title'])}</span><span class="tile__meta">{esc(w['technique'])}{f' <span class="mono">{size}</span>' if size else ''}</span></span>
   </a>
 </li>'''
 
 
-def filter_bar(ws):
+def index_rows(L, ws, show_medium=True):
+    rows = ""
+    for w in ws:
+        size = size_short(w) or "—"
+        m = IMG["work"][w["slug"]]
+        prev = L.asset(f"assets/img/work/luke-vehorn-{w['slug']}-{m['widths'][min(1, len(m['widths']) - 1)]}.webp")
+        rows += f'''<tr data-subject="{w['subject']}" data-medium="{w['medium']}" data-preview="{prev}" data-ratio="{ratio(w):.4f}">
+  <td class="index__thumb">{thumb(L, w)}</td>
+  <td class="index__title"><a href="{L.href(work_path(w))}">{esc(w['title'])}</a></td>
+  <td>{esc(w['technique'])}</td>
+  <td class="mono">{size}</td>
+  {f'<td class="index__medium">{MEDIA[w["medium"]]["name"]}</td>' if show_medium else ''}
+</tr>'''
+    return rows
+
+
+def work_browser(L, ws, current=None):
+    """Tabs (links), subject filter and Grid/Index toggle over one set of works."""
+    tabs = f'<a href="{L.href("work")}"{" aria-current=\"page\"" if current is None else ""}>All <span class="mono">{len(WORKS)}</span></a>'
+    tabs += "".join(
+        f'<a href="{L.href("work/" + m)}"{" aria-current=\"page\"" if m == current else ""}>{MEDIA[m]["name"]} <span class="mono">{sum(1 for x in WORKS if x["medium"] == m)}</span></a>'
+        for m in MEDIA_ORDER)
     counts = {k: sum(1 for w in ws if w["subject"] == k) for k in ("portrait", "figure")}
-    btn = lambda k, n, c, on=False: f'<button type="button" data-filter="{k}" aria-pressed="{"true" if on else "false"}">{n} <span>{c}</span></button>'
-    return f'''<div class="filters" role="group" aria-label="Filter by subject">
-  {btn("all", "All", len(ws), True)}{btn("portrait", "Portrait", counts["portrait"])}{btn("figure", "Figure", counts["figure"])}
+    chip = lambda k, n, c, on=False: f'<button type="button" data-filter="{k}" aria-pressed="{"true" if on else "false"}">{n} <span class="mono">{c}</span></button>'
+    tiles = "".join(work_card(L, w) for w in ws)
+    return f'''<div class="browser" data-browser>
+  <div class="browser__bar">
+    <nav class="medium-tabs" aria-label="Media">{tabs}</nav>
+    <div class="browser__tools">
+      <div class="filters" role="group" aria-label="Filter by subject">{chip("all", "All", len(ws), True)}{chip("portrait", "Portraits", counts["portrait"])}{chip("figure", "Figures", counts["figure"])}</div>
+      <div class="views" role="group" aria-label="View">
+        <button type="button" data-view="grid" aria-pressed="true">Grid</button><button type="button" data-view="index" aria-pressed="false">Index</button>
+      </div>
+    </div>
+  </div>
+  <ul class="tiles" data-panel="grid">{tiles}</ul>
+  <div class="index" data-panel="index" hidden>
+    <table class="index__table">
+      <thead><tr><th class="index__thumb"><span class="visually-hidden">Image</span></th><th>Title</th><th>Medium</th><th>Size</th>{'<th class="index__medium">Section</th>' if current is None else ''}</tr></thead>
+      <tbody>{index_rows(L, ws, current is None)}</tbody>
+    </table>
+    <figure class="index__preview" aria-hidden="true"><img alt=""></figure>
+  </div>
+  <p class="tiles-empty" hidden>Nothing here yet.</p>
 </div>'''
 
 
-# ---------------------------------------------------------------- pages
+def next_medium_band(L, k):
+    nk = MEDIA_ORDER[(MEDIA_ORDER.index(k) + 1) % len(MEDIA_ORDER)]
+    ws = [w for w in WORKS if w["medium"] == nk][:5]
+    strip = "".join(f'<li style="--r:{ratio(w):.4f}">{thumb(L, w)}</li>' for w in ws)
+    return f'''<a class="continue" href="{L.href('work/' + nk)}">
+  <span class="label">Next</span>
+  <span class="continue__title">{MEDIA[nk]['plural']} {ICONS['arrow']}</span>
+  <ul class="strip" aria-hidden="true">{strip}</ul>
+</a>'''
+
+
 def page_home(L):
     hero = BY_SLUG["i-know-what-i-know"]
     murray = BY_SLUG["mr-murray"]
-    cards = ""
-    reps = {"painting": "diamonds-on-the-soles-of-her-shoes", "woodblock": "julie", "intaglio": "hot-under-the-collar"}
-    for k in MEDIA_ORDER:
-        w = BY_SLUG[reps[k]]
-        n = sum(1 for x in WORKS if x["medium"] == k)
-        cards += f'''<li class="medium-card">
-  <a href="{L.href('work/' + k)}">
-    <span class="medium-card__img">{picture(L, w, "(min-width: 900px) 30vw, 90vw")}</span>
-    <span class="medium-card__name">{MEDIA[k]['name']}</span>
-    <span class="medium-card__meta">{esc(MEDIA[k]['blurb'])}</span>
-    <span class="medium-card__count">{n} works {ICONS['arrow']}</span>
-  </a>
-</li>'''
     room = D["viewingRooms"][0]
+    ed = murray["edition"]
     mini = ""
     for slug in ["tide", "bill", "mr-murray", "with-grace", "gumboots"]:
         w = BY_SLUG[slug]
         mat = 0 if w["medium"] == "painting" else (3.5 if w["h"] < 20 else 2.5)
-        mini += f'<li class="mini-wall__work{" is-matted" if mat else ""}" style="--h:{w["h"] + 2 * mat};--w:{w["w"] + 2 * mat};--mat:{mat}">{picture(L, w, "12vw")}</li>'
-    ed = murray["edition"]
+        mini += f'<li class="mini-wall__work{" is-matted" if mat else ""}" style="--h:{w["h"] + 2 * mat};--w:{w["w"] + 2 * mat};--mat:{mat}">{thumb(L, w)}</li>'
+    rows = ""
+    for k in MEDIA_ORDER:
+        ws = [w for w in WORKS if w["medium"] == k]
+        strip = "".join(f'<li style="--r:{ratio(w):.4f}"><a href="{L.href(work_path(w))}" aria-label="{esc(w["title"])}">{thumb(L, w)}</a></li>' for w in ws[:6])
+        rows += f'''<li class="medium-row">
+  <div class="medium-row__text">
+    <h3 class="medium-row__name"><a href="{L.href('work/' + k)}">{MEDIA[k]['plural']}</a></h3>
+    <p>{esc(MEDIA[k]['blurb'])}</p>
+    <a class="text-link" href="{L.href('work/' + k)}">All {len(ws)} {MEDIA[k]['plural'].lower()}</a>
+  </div>
+  <ul class="strip">{strip}</ul>
+</li>'''
     body = f'''
 <section class="hero">
   <div class="hero__text">
@@ -395,57 +498,55 @@ def page_home(L):
   </div>
   <figure class="hero__art">
     <a href="{L.href(work_path(hero))}">{picture(L, hero, "(min-width: 900px) 52vw, 92vw", loading="eager", fetchpriority="high")}</a>
-    <figcaption><span>{esc(hero['title'])}</span> {esc(hero['technique'])}, {size_short(hero)}</figcaption>
+    <figcaption><span>{esc(hero['title'])}</span> {esc(hero['technique'])}, <span class="mono">{size_short(hero)}</span></figcaption>
   </figure>
 </section>
 
-<section class="band band--wall release" aria-labelledby="release-title">
-  <figure class="release__art"><a href="{L.href(work_path(murray))}">{picture(L, murray, "(min-width: 900px) 34vw, 80vw")}</a></figure>
-  <div class="release__text">
-    <p class="label">New edition</p>
-    <h2 id="release-title" class="display">{esc(murray['title'])}</h2>
-    <p class="release__meta">{esc(murray['technique'])} · {size_short(murray)}<br>Edition of {ed['size']} · {ed['available']} of {ed['size']} available</p>
-    <p class="price">${ed['price']}</p>
-    <p class="release__links"><a class="btn" href="{L.href('contact', '?work=' + murray['slug'])}">Inquire to purchase</a> <a class="text-link" href="{L.href(work_path(murray))}">See the print</a></p>
+<section class="section" aria-labelledby="now-title">
+  {section_head(L, "On view now", "In the Viewing Room, and a new edition", hid="now-title")}
+  <div class="now">
+    <a class="now__card now__card--room" href="{L.href('viewing-room/' + room['slug'])}">
+      <ul class="mini-wall" aria-hidden="true">{mini}</ul>
+      <span class="label">Viewing Room</span>
+      <span class="now__title">{esc(room['title'])}</span>
+      <span class="now__text">{len(room['works'])} works hung at true relative size, from six-foot panels to plates that fit in your hand.</span>
+      <span class="now__go">Walk the room {ICONS['arrow']}</span>
+    </a>
+    <div class="now__card now__card--release">
+      <a class="now__art" href="{L.href(work_path(murray))}">{picture(L, murray, "(min-width: 900px) 22vw, 60vw")}</a>
+      <div class="now__body">
+        <span class="label">New edition</span>
+        <a class="now__title" href="{L.href(work_path(murray))}">{esc(murray['title'])}</a>
+        <span class="now__text">{esc(murray['technique'])}, <span class="mono">{size_short(murray)}</span>. Edition of {ed['size']}, <strong>{ed['available']} of {ed['size']} available</strong>.</span>
+        <span class="price">${ed['price']}</span>
+        <a class="btn btn--small" href="{L.href('contact', '?work=' + murray['slug'])}">Inquire to purchase</a>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="section" aria-labelledby="work-title">
-  <div class="section__head">
-    <h2 id="work-title" class="display">The work</h2>
-    <a class="text-link" href="{L.href('work')}">All work</a>
-  </div>
-  <ul class="medium-cards">{cards}</ul>
+  {section_head(L, "The work", "Three ways in", "work", "All work", hid="work-title")}
+  <ul class="medium-rows">{rows}</ul>
 </section>
 
-<section class="band band--wall vr-teaser" aria-labelledby="vr-title">
-  <div class="vr-teaser__text">
-    <p class="label">Viewing Room</p>
-    <h2 id="vr-title" class="display">See the work at its real size.</h2>
-    <p>{esc(room['intro'])}</p>
-    <a class="btn" href="{L.href('viewing-room/' + room['slug'])}">Walk the room</a>
-  </div>
-  <ul class="mini-wall" aria-hidden="true">{mini}</ul>
-</section>
-
-<section class="section" aria-labelledby="process-title">
-  <div class="section__head">
-    <h2 id="process-title" class="display">How the prints are made</h2>
-    <a class="text-link" href="{L.href('process')}">Process</a>
-  </div>
-  <ul class="process-cards">
-    <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-03', '(min-width: 900px) 45vw, 92vw', alt='Rocking a copper plate for a mezzotint')}<span class="process-cards__name">Mezzotint</span><span class="process-cards__meta">Eleven steps from bare copper to print</span></a></li>
-    <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-06', '(min-width: 900px) 45vw, 92vw', alt='Rolling ink onto a carved woodblock portrait')}<span class="process-cards__name">Woodblock</span><span class="process-cards__meta">Ten steps from sanded block to print</span></a></li>
+<section class="section" aria-labelledby="studio-title">
+  {section_head(L, "In the studio", "How the work gets made", "process", "Process", hid="studio-title")}
+  <ul class="studio-cards">
+    <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-07', '(min-width: 900px) 30vw, 92vw', alt='A mezzotint plate with the figure scraped out of the dark ground')}<span class="label">Process</span><span class="studio-cards__name">Making a mezzotint</span><span class="studio-cards__meta">Eleven steps from bare copper to print.</span></a></li>
+    <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-06', '(min-width: 900px) 30vw, 92vw', alt='Rolling ink onto a carved woodblock portrait')}<span class="label">Process</span><span class="studio-cards__name">Making a woodblock print</span><span class="studio-cards__meta">Ten steps from sanded block to print.</span></a></li>
+    <li><a href="{SITE['instagram']}" rel="me noopener" target="_blank">{studio_img(L, '(min-width: 900px) 30vw, 92vw')}<span class="label">Instagram</span><span class="studio-cards__name">Work in progress, daily</span><span class="studio-cards__meta">Studies, works in progress and the full archive. {SITE['instagram_handle']}</span></a></li>
   </ul>
 </section>
 
-<section class="band ig" aria-labelledby="ig-title">
-  <div class="ig__img">{studio_img(L, "(min-width: 900px) 50vw, 100vw")}</div>
-  <div class="ig__text">
-    <p class="label">In the studio</p>
-    <h2 id="ig-title" class="display">There is more on Instagram.</h2>
-    <p>This site shows finished, selected work. Works in progress, studies and the full archive are posted on Instagram first.</p>
-    <a class="btn" href="{SITE['instagram']}" rel="me noopener" target="_blank">{ICONS['instagram']} Follow {SITE['instagram_handle']}</a>
+<section class="section about-teaser" aria-labelledby="about-title">
+  {section_head(L, "The artist", "Luke Vehorn", "about", "Read more", hid="about-title")}
+  <div class="about-teaser__grid">
+    <figure>{proc_img(L, 'mezzotint-03', '(min-width: 900px) 40vw, 92vw', alt='Luke Vehorn rocking a copper plate for a mezzotint')}</figure>
+    <div class="prose">
+      <p class="about-teaser__lede">{esc(bio_short())}</p>
+      <p class="about-teaser__links"><a class="text-link" href="{L.href('about')}">About</a> <a class="text-link" href="{L.href('cv')}">CV</a> <a class="text-link" href="{L.href('commissions')}">Commissions</a> <a class="text-link" href="{L.href('contact')}">Contact</a></p>
+    </div>
   </div>
 </section>
 '''
@@ -455,31 +556,17 @@ def page_home(L):
 
 
 def page_work_index(L):
-    groups = ""
-    for k in MEDIA_ORDER:
-        ws = [w for w in WORKS if w["medium"] == k]
-        tiles = "".join(work_card(L, w) for w in ws[:6])
-        groups += f'''<section class="work-group" aria-labelledby="g-{k}">
-  <div class="section__head">
-    <h2 id="g-{k}" class="display"><a href="{L.href('work/' + k)}">{MEDIA[k]['name']}</a></h2>
-    <a class="text-link" href="{L.href('work/' + k)}">All {len(ws)} {MEDIA[k]['plural'].lower()}</a>
-  </div>
-  <ul class="tiles">{tiles}</ul>
-</section>'''
     body = f'''<section class="page-head">
   <p class="label">Work</p>
   <h1 class="page-title">Painting, woodblock and intaglio.</h1>
   <p class="page-lede">Portraits and figures across three media. Everything here is selected; the full archive and works in progress are on <a class="text-link" href="{SITE['instagram']}" rel="me noopener" target="_blank">Instagram</a>.</p>
-  <nav class="medium-tabs" aria-label="Media">{''.join(f'<a href="{L.href("work/" + k)}">{MEDIA[k]["name"]}</a>' for k in MEDIA_ORDER)}</nav>
 </section>
-{groups}'''
+<section class="section section--tight">{work_browser(L, WORKS)}</section>'''
     return layout(L, title="Work", description="Paintings, woodblock prints and mezzotints by Luke Vehorn: portraits and the figure.", body=body, section="work", canonical=abs_url("work"))
 
 
 def page_medium(L, k):
     ws = [w for w in WORKS if w["medium"] == k]
-    tiles = "".join(work_card(L, w) for w in ws)
-    tabs = "".join(f'<a href="{L.href("work/" + m)}"{" aria-current=\"page\"" if m == k else ""}>{MEDIA[m]["name"]}</a>' for m in MEDIA_ORDER)
     note = ""
     if k == "intaglio":
         note = f'<p class="page-note">Every plate is a mezzotint. <a class="text-link" href="{L.href("process/mezzotint")}">See how one is made</a>.</p>'
@@ -490,11 +577,9 @@ def page_medium(L, k):
   <h1 class="page-title">{MEDIA[k]['plural']}</h1>
   <p class="page-lede">{esc(MEDIA[k]['blurb'])}</p>
   {note}
-  <nav class="medium-tabs" aria-label="Media">{tabs}</nav>
-  {filter_bar(ws)}
 </section>
-<ul class="tiles tiles--full" data-filterable>{tiles}</ul>
-<p class="tiles-empty" hidden>Nothing here yet.</p>'''
+<section class="section section--tight">{work_browser(L, ws, k)}</section>
+<section class="section section--tight">{next_medium_band(L, k)}</section>'''
     return layout(L, title=MEDIA[k]["plural"], description=f"{MEDIA[k]['plural']} by Luke Vehorn. {MEDIA[k]['blurb']}", body=body, section="work",
                   canonical=abs_url("work/" + k))
 
@@ -507,8 +592,13 @@ def page_artwork(L, w):
     size = size_text(w)
     rows = f'<div><dt>Medium</dt><dd>{esc(w["technique"])}</dd></div>'
     if size:
-        rows += f'<div><dt>Size</dt><dd>{size}</dd></div>'
-    rows += f'<div><dt>Subject</dt><dd>{w["subject"].capitalize() if w["subject"] != "other" else "—"}</dd></div>'
+        rows += f'<div><dt>Size</dt><dd class="mono">{size}</dd></div>'
+    if w["subject"] != "other":
+        rows += f'<div><dt>Subject</dt><dd>{w["subject"].capitalize()}</dd></div>'
+    rooms = [r for r in D["viewingRooms"] if w["slug"] in r["works"]]
+    if rooms:
+        r = rooms[0]
+        rows += f'<div><dt>On view</dt><dd><a class="text-link" href="{L.href("viewing-room/" + r["slug"])}">Viewing Room: {esc(r["title"])}</a></dd></div>'
     if w.get("edition"):
         e = w["edition"]
         avail = f'''<div class="avail avail--edition">
@@ -533,8 +623,11 @@ def page_artwork(L, w):
   <button class="share__btn" type="button" data-share data-url="{esc(url)}" data-title="{esc(w['title'] + ' — Luke Vehorn')}" aria-label="Share" hidden>{ICONS['share']}</button>
   <span class="share__status" role="status"></span>
 </div>'''
-    more = [x for x in ws if x is not w][:4]
-    more_tiles = "".join(work_card(L, x, "(min-width: 900px) 22vw, 45vw") for x in more)
+    pager = lambda x, rel, lab: f'''<a href="{L.href(work_path(x))}" rel="{rel}" class="pager__{rel}">
+  <span class="pager__img" style="--r:{ratio(x):.4f}">{thumb(L, x)}</span>
+  <span class="pager__text"><span class="label">{lab}</span><span class="pager__title">{esc(x['title'])}</span></span>
+</a>'''
+    n = len(ws)
     body = f'''<article class="artwork">
   {crumbs(L, [("work", "Work"), ("work/" + w["medium"], MEDIA[w["medium"]]["name"]), (None, w["title"])])}
   <div class="artwork__grid">
@@ -542,27 +635,24 @@ def page_artwork(L, w):
       <button class="artwork__zoom" type="button" data-zoom="{largest(L, w)}" data-caption="{esc(w['title'] + ' — ' + w['technique'])}" aria-label="View larger">
         {picture(L, w, "(min-width: 1000px) 60vw, 94vw", loading="eager", fetchpriority="high")}
       </button>
-      <figcaption class="artwork__hint">Click the image to view larger</figcaption>
+      <figcaption class="artwork__hint">Click to view larger · <span class="mono">{i + 1} / {n}</span> in {MEDIA[w['medium']]['plural'].lower()}<span class="keys-hint"> · ← → to browse</span></figcaption>
     </figure>
     <div class="artwork__info">
       <p class="label">{MEDIA[w['medium']]['name']}</p>
       <h1 class="artwork__title">{esc(w['title'])}</h1>
       <dl class="facts">{rows}</dl>
       {avail}
+      {scale_svg(w)}
       {share}
     </div>
   </div>
   <nav class="pager" aria-label="More {MEDIA[w['medium']]['plural'].lower()}">
-    <a href="{L.href(work_path(prev_w))}" rel="prev"><span class="label">Previous</span>{esc(prev_w['title'])}</a>
-    <a href="{L.href(work_path(next_w))}" rel="next"><span class="label">Next</span>{esc(next_w['title'])}</a>
+    {pager(prev_w, "prev", "Previous")}
+    {pager(next_w, "next", "Next")}
   </nav>
-</article>
-<section class="section" aria-labelledby="more-title-a">
-  <div class="section__head"><h2 id="more-title-a" class="display">More {MEDIA[w['medium']]['plural'].lower()}</h2><a class="text-link" href="{L.href('work/' + w['medium'])}">View all</a></div>
-  <ul class="tiles">{more_tiles}</ul>
-</section>'''
+</article>'''
     return layout(L, title=w["title"], description=desc, body=body, section="work", canonical=url, og_image=img_abs,
-                  og_type="article", jsonld=[work_ld(w)])
+                  og_type="article", jsonld=[work_ld(w)], body_class="page-artwork")
 
 
 def page_vr_index(L):

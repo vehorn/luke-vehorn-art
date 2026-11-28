@@ -76,24 +76,67 @@
     $$('a', nav).forEach(a => a.addEventListener('click', () => set(false)));
   }
 
-  /* ---------- subject filters on work pages ---------- */
-  function filters() {
-    const bar = $('.filters'), list = $('[data-filterable]');
-    if (!bar || !list) return;
-    const tiles = $$('.tile', list), empty = $('.tiles-empty');
-    const apply = f => {
+  /* ---------- work browser: subject filter, grid / index views ---------- */
+  function browser() {
+    const box = $('[data-browser]');
+    if (!box) return;
+    const items = $$('.tile, .index__table tbody tr', box);
+    const empty = $('.tiles-empty', box);
+    const grid = $('[data-panel="grid"]', box), index = $('[data-panel="index"]', box);
+    let filter = 'all', view = 'grid';
+    try { view = localStorage.getItem('lv-view') || 'grid'; } catch (e) {}
+    const apply = () => {
       let shown = 0;
-      tiles.forEach(t => { const on = f === 'all' || t.dataset.subject === f; t.hidden = !on; shown += on; });
-      $$('button', bar).forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === f));
+      items.forEach(t => { const on = filter === 'all' || t.dataset.subject === filter; t.hidden = !on; shown += on && t.classList.contains('tile'); });
+      $$('[data-filter]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === filter));
+      $$('[data-view]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+      grid.hidden = view !== 'grid';
+      index.hidden = view !== 'index';
       if (empty) empty.hidden = shown > 0;
     };
-    bar.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      apply(b.dataset.filter);
-      history.replaceState(null, '', b.dataset.filter === 'all' ? location.pathname : '#' + b.dataset.filter);
+    box.addEventListener('click', e => {
+      const f = e.target.closest('[data-filter]'), v = e.target.closest('[data-view]');
+      if (f) {
+        filter = f.dataset.filter;
+        history.replaceState(null, '', filter === 'all' ? location.pathname : '#' + filter);
+      }
+      if (v) { view = v.dataset.view; try { localStorage.setItem('lv-view', view); } catch (err) {} }
+      if (f || v) apply();
     });
     const h = location.hash.slice(1);
-    if (h === 'portrait' || h === 'figure') apply(h);
+    if (h === 'portrait' || h === 'figure') filter = h;
+    apply();
+
+    // index view: hovering a row shows the work beside the list; the whole row is a link
+    const prev = $('.index__preview img', box);
+    const show = tr => {
+      $$('tr.is-hot', box).forEach(r => r.classList.remove('is-hot'));
+      tr.classList.add('is-hot');
+      if (!prev) return;
+      prev.classList.remove('is-on');
+      prev.onload = () => prev.classList.add('is-on');
+      prev.src = tr.dataset.preview;
+      if (prev.complete) prev.classList.add('is-on');
+    };
+    $$('.index__table tbody tr', box).forEach(tr => {
+      tr.addEventListener('mouseenter', () => show(tr));
+      tr.addEventListener('focusin', () => show(tr));
+      tr.addEventListener('click', e => { if (!e.target.closest('a')) $('a', tr).click(); });
+    });
+    const first = $('.index__table tbody tr:not([hidden])', box);
+    if (first) show(first);
+  }
+
+  /* ---------- artwork pages: arrow keys move to the previous / next work ---------- */
+  function artworkKeys() {
+    if (!document.body.classList.contains('page-artwork')) return;
+    addEventListener('keydown', e => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest('input, textarea, select') || $('dialog[open]')) return;
+      const rel = e.key === 'ArrowLeft' ? 'prev' : e.key === 'ArrowRight' ? 'next' : null;
+      const a = rel && $(`.pager a[rel="${rel}"]`);
+      if (a) location.href = a.href;
+    });
   }
 
   /* ---------- lightbox ---------- */
@@ -166,5 +209,5 @@
   }
 
   // site.js is loaded with defer, so the page is already parsed here.
-  intro(); header(); filters(); lightbox(); share(); forms();
+  intro(); header(); browser(); artworkKeys(); lightbox(); share(); forms();
 })();

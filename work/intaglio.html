@@ -18,7 +18,8 @@
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/styles.css">
 <script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>
 
@@ -39,7 +40,7 @@
   <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-toggle__bar"></span><span class="visually-hidden">Menu</span></button>
   <nav id="site-nav" class="site-nav" aria-label="Main">
     <ul><li><a href="/work" aria-current="page">Work</a></li><li><a href="/viewing-room">Viewing Room</a></li><li><a href="/process">Process</a></li><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li></ul>
-    <ul class="social social--nav"><li><a href="https://www.instagram.com/lukevehornart/" rel="me noopener" target="_blank" aria-label="Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></a></li></ul>
+    <ul class="social social--nav"><li><a href="https://www.instagram.com/lukevehornart/" rel="me noopener" target="_blank" aria-label="Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></a></li><li><a href="https://www.facebook.com/lukevehorn" rel="me noopener" target="_blank" aria-label="Facebook (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.7h2.6l.4-3h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21h3.1z"/></svg></a></li><li><a href="https://www.pinterest.com/lukevehorn/" rel="me noopener" target="_blank" aria-label="Pinterest (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.5c-5.3 0-8 3.8-8 7 0 1.9.7 3.6 2.3 4.3.3.1.5 0 .6-.3l.2-.9c.1-.3 0-.4-.2-.7-.5-.6-.8-1.3-.8-2.4 0-3.1 2.3-5.8 6-5.8 3.3 0 5.1 2 5.1 4.7 0 3.5-1.6 6.5-3.9 6.5-1.3 0-2.2-1-1.9-2.3.4-1.5 1.1-3.2 1.1-4.3 0-1-.5-1.8-1.6-1.8-1.3 0-2.3 1.3-2.3 3.1 0 1.1.4 1.9.4 1.9l-1.5 6.5c-.4 1.9-.1 4.3 0 4.5 0 .1.2.2.3 0 .1-.1 1.5-1.9 2-3.6l.8-3c.4.7 1.5 1.4 2.7 1.4 3.6 0 6-3.3 6-7.6 0-3.3-2.8-6.3-7.1-6.3z"/></svg></a></li></ul>
   </nav>
 </header>
 <main id="main">
@@ -48,83 +49,186 @@
   <h1 class="page-title">Mezzotints</h1>
   <p class="page-lede">Mezzotints on copper. Every plate is rocked by hand, then scraped from dark into light.</p>
   <p class="page-note">Every plate is a mezzotint. <a class="text-link" href="/process/mezzotint">See how one is made</a>.</p>
-  <nav class="medium-tabs" aria-label="Media"><a href="/work/painting">Painting</a><a href="/work/woodblock">Woodblock</a><a href="/work/intaglio" aria-current="page">Intaglio</a></nav>
-  <div class="filters" role="group" aria-label="Filter by subject">
-  <button type="button" data-filter="all" aria-pressed="true">All <span>14</span></button><button type="button" data-filter="portrait" aria-pressed="false">Portrait <span>12</span></button><button type="button" data-filter="figure" aria-pressed="false">Figure <span>2</span></button>
-</div>
 </section>
-<ul class="tiles tiles--full" data-filterable><li class="tile" data-subject="figure" style="--r:0.6321">
+<section class="section section--tight"><div class="browser" data-browser>
+  <div class="browser__bar">
+    <nav class="medium-tabs" aria-label="Media"><a href="/work">All <span class="mono">35</span></a><a href="/work/painting">Painting <span class="mono">14</span></a><a href="/work/woodblock">Woodblock <span class="mono">7</span></a><a href="/work/intaglio" aria-current="page">Intaglio <span class="mono">14</span></a></nav>
+    <div class="browser__tools">
+      <div class="filters" role="group" aria-label="Filter by subject"><button type="button" data-filter="all" aria-pressed="true">All <span class="mono">14</span></button><button type="button" data-filter="portrait" aria-pressed="false">Portraits <span class="mono">12</span></button><button type="button" data-filter="figure" aria-pressed="false">Figures <span class="mono">2</span></button></div>
+      <div class="views" role="group" aria-label="View">
+        <button type="button" data-view="grid" aria-pressed="true">Grid</button><button type="button" data-view="index" aria-pressed="false">Index</button>
+      </div>
+    </div>
+  </div>
+  <ul class="tiles" data-panel="grid"><li class="tile" data-subject="figure" data-medium="intaglio" style="--r:0.6321">
   <a href="/work/intaglio/with-grace">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-with-grace-720.webp" srcset="/assets/img/work/luke-vehorn-with-grace-480.webp 480w, /assets/img/work/luke-vehorn-with-grace-720.webp 720w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="720" height="1139" alt="With Grace, mezzotint figure study by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">With Grace</span><span class="tile__meta">Mezzotint · 5 × 3 in</span></span>
+    <span class="tile__cap"><span class="tile__title">With Grace</span><span class="tile__meta">Mezzotint <span class="mono">5 × 3 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.7936">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.7936">
   <a href="/work/intaglio/hot-under-the-collar">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-hot-under-the-collar-960.webp" srcset="/assets/img/work/luke-vehorn-hot-under-the-collar-480.webp 480w, /assets/img/work/luke-vehorn-hot-under-the-collar-960.webp 960w, /assets/img/work/luke-vehorn-hot-under-the-collar-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="2076" height="2616" alt="Hot under the collar, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Hot under the collar</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">Hot under the collar</span><span class="tile__meta">Mezzotint <span class="mono">5 × 4 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="figure" style="--r:2.1743">
+</li><li class="tile" data-subject="figure" data-medium="intaglio" style="--r:2.1743">
   <a href="/work/intaglio/peeling-back-the-layers">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-peeling-back-the-layers-960.webp" srcset="/assets/img/work/luke-vehorn-peeling-back-the-layers-480.webp 480w, /assets/img/work/luke-vehorn-peeling-back-the-layers-960.webp 960w, /assets/img/work/luke-vehorn-peeling-back-the-layers-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="3255" height="1497" alt="Peeling back the layers, mezzotint figure study by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Peeling back the layers</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">Peeling back the layers</span><span class="tile__meta">Mezzotint <span class="mono">4 × 8 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.5642">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.5642">
   <a href="/work/intaglio/fabric-snipper">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-fabric-snipper-960.webp" srcset="/assets/img/work/luke-vehorn-fabric-snipper-480.webp 480w, /assets/img/work/luke-vehorn-fabric-snipper-960.webp 960w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1072" height="1900" alt="Fabric Snipper, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Fabric Snipper</span><span class="tile__meta">Mezzotint · 8 × 5 in</span></span>
+    <span class="tile__cap"><span class="tile__title">Fabric Snipper</span><span class="tile__meta">Mezzotint <span class="mono">8 × 5 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.7394">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.7394">
   <a href="/work/intaglio/dow">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-dow-960.webp" srcset="/assets/img/work/luke-vehorn-dow-480.webp 480w, /assets/img/work/luke-vehorn-dow-960.webp 960w, /assets/img/work/luke-vehorn-dow-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1464" height="1980" alt="DOW, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">DOW</span><span class="tile__meta">Mezzotint · 11 × 8 in</span></span>
+    <span class="tile__cap"><span class="tile__title">DOW</span><span class="tile__meta">Mezzotint <span class="mono">11 × 8 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.7722">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.7722">
   <a href="/work/intaglio/splendid">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-splendid-834.webp" srcset="/assets/img/work/luke-vehorn-splendid-480.webp 480w, /assets/img/work/luke-vehorn-splendid-834.webp 834w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="834" height="1080" alt="Splendid, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Splendid</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">Splendid</span><span class="tile__meta">Mezzotint <span class="mono">5 × 4 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:1.2857">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:1.2857">
   <a href="/work/intaglio/the-spencers">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-the-spencers-960.webp" srcset="/assets/img/work/luke-vehorn-the-spencers-480.webp 480w, /assets/img/work/luke-vehorn-the-spencers-960.webp 960w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1080" height="840" alt="The Spencers, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">The Spencers</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">The Spencers</span><span class="tile__meta">Mezzotint <span class="mono">6 × 8 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:1.3284">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:1.3284">
   <a href="/work/intaglio/bourbon-and-ginger">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-bourbon-and-ginger-960.webp" srcset="/assets/img/work/luke-vehorn-bourbon-and-ginger-480.webp 480w, /assets/img/work/luke-vehorn-bourbon-and-ginger-960.webp 960w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1080" height="813" alt="Bourbon and Ginger, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Bourbon and Ginger</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">Bourbon and Ginger</span><span class="tile__meta">Mezzotint <span class="mono">6 × 8 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:2.0690">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:2.0690">
   <a href="/work/intaglio/blc">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-blc-960.webp" srcset="/assets/img/work/luke-vehorn-blc-480.webp 480w, /assets/img/work/luke-vehorn-blc-960.webp 960w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1080" height="522" alt="BLC, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">BLC</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">BLC</span><span class="tile__meta">Mezzotint <span class="mono">4 × 6 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.5019">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.5019">
   <a href="/work/intaglio/damn-you">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-damn-you-480.webp" srcset="/assets/img/work/luke-vehorn-damn-you-480.webp 480w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="542" height="1080" alt="Damn You, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Damn You</span><span class="tile__meta">Mezzotint</span></span>
+    <span class="tile__cap"><span class="tile__title">Damn You</span><span class="tile__meta">Mezzotint <span class="mono">6 × 3 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.6336">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.6336">
   <a href="/work/intaglio/mallory">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-mallory-960.webp" srcset="/assets/img/work/luke-vehorn-mallory-480.webp 480w, /assets/img/work/luke-vehorn-mallory-960.webp 960w, /assets/img/work/luke-vehorn-mallory-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1608" height="2538" alt="Mallory, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
     <span class="tile__cap"><span class="tile__title">Mallory</span><span class="tile__meta">Mezzotint</span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.7955">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.7955">
   <a href="/work/intaglio/mallory-ii">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-mallory-ii-960.webp" srcset="/assets/img/work/luke-vehorn-mallory-ii-480.webp 480w, /assets/img/work/luke-vehorn-mallory-ii-960.webp 960w, /assets/img/work/luke-vehorn-mallory-ii-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1564" height="1966" alt="Mallory II, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
     <span class="tile__cap"><span class="tile__title">Mallory II</span><span class="tile__meta">Mezzotint</span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.6192">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.6192">
   <a href="/work/intaglio/substitute-printmaker">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-substitute-printmaker-374.webp" srcset="/assets/img/work/luke-vehorn-substitute-printmaker-374.webp 374w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="374" height="604" alt="Substitute Printmaker, Luke Vehorn, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Substitute Printmaker, Luke Vehorn</span><span class="tile__meta">Mezzotint · 5 × 3 in</span></span>
+    <span class="tile__cap"><span class="tile__title">Substitute Printmaker, Luke Vehorn</span><span class="tile__meta">Mezzotint <span class="mono">5 × 3 in</span></span></span>
   </a>
-</li><li class="tile" data-subject="portrait" style="--r:0.8025">
+</li><li class="tile" data-subject="portrait" data-medium="intaglio" style="--r:0.8025">
   <a href="/work/intaglio/self-portrait">
     <span class="tile__img"><img class="" src="/assets/img/work/luke-vehorn-self-portrait-960.webp" srcset="/assets/img/work/luke-vehorn-self-portrait-480.webp 480w, /assets/img/work/luke-vehorn-self-portrait-960.webp 960w, /assets/img/work/luke-vehorn-self-portrait-1400.webp 1400w" sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw" width="1499" height="1868" alt="Self Portrait, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></span>
-    <span class="tile__cap"><span class="tile__title">Self Portrait</span><span class="tile__meta">Mezzotint · 4 × 4 in</span></span>
+    <span class="tile__cap"><span class="tile__title">Self Portrait</span><span class="tile__meta">Mezzotint <span class="mono">4 × 4 in</span></span></span>
   </a>
 </li></ul>
-<p class="tiles-empty" hidden>Nothing here yet.</p>
+  <div class="index" data-panel="index" hidden>
+    <table class="index__table">
+      <thead><tr><th class="index__thumb"><span class="visually-hidden">Image</span></th><th>Title</th><th>Medium</th><th>Size</th></tr></thead>
+      <tbody><tr data-subject="figure" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-with-grace-720.webp" data-ratio="0.6321">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-with-grace-480.webp" width="720" height="1139" alt="With Grace, mezzotint figure study by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/with-grace">With Grace</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">5 × 3 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-hot-under-the-collar-960.webp" data-ratio="0.7936">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-hot-under-the-collar-480.webp" width="2076" height="2616" alt="Hot under the collar, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/hot-under-the-collar">Hot under the collar</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">5 × 4 in</td>
+  
+</tr><tr data-subject="figure" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-peeling-back-the-layers-960.webp" data-ratio="2.1743">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-peeling-back-the-layers-480.webp" width="3255" height="1497" alt="Peeling back the layers, mezzotint figure study by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/peeling-back-the-layers">Peeling back the layers</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">4 × 8 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-fabric-snipper-960.webp" data-ratio="0.5642">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-fabric-snipper-480.webp" width="1072" height="1900" alt="Fabric Snipper, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/fabric-snipper">Fabric Snipper</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">8 × 5 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-dow-960.webp" data-ratio="0.7394">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-dow-480.webp" width="1464" height="1980" alt="DOW, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/dow">DOW</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">11 × 8 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-splendid-834.webp" data-ratio="0.7722">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-splendid-480.webp" width="834" height="1080" alt="Splendid, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/splendid">Splendid</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">5 × 4 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-the-spencers-960.webp" data-ratio="1.2857">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-the-spencers-480.webp" width="1080" height="840" alt="The Spencers, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/the-spencers">The Spencers</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">6 × 8 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-bourbon-and-ginger-960.webp" data-ratio="1.3284">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-bourbon-and-ginger-480.webp" width="1080" height="813" alt="Bourbon and Ginger, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/bourbon-and-ginger">Bourbon and Ginger</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">6 × 8 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-blc-960.webp" data-ratio="2.0690">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-blc-480.webp" width="1080" height="522" alt="BLC, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/blc">BLC</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">4 × 6 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-damn-you-480.webp" data-ratio="0.5019">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-damn-you-480.webp" width="542" height="1080" alt="Damn You, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/damn-you">Damn You</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">6 × 3 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-mallory-960.webp" data-ratio="0.6336">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-mallory-480.webp" width="1608" height="2538" alt="Mallory, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/mallory">Mallory</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">—</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-mallory-ii-960.webp" data-ratio="0.7955">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-mallory-ii-480.webp" width="1564" height="1966" alt="Mallory II, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/mallory-ii">Mallory II</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">—</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-substitute-printmaker-374.webp" data-ratio="0.6192">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-substitute-printmaker-374.webp" width="374" height="604" alt="Substitute Printmaker, Luke Vehorn, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/substitute-printmaker">Substitute Printmaker, Luke Vehorn</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">5 × 3 in</td>
+  
+</tr><tr data-subject="portrait" data-medium="intaglio" data-preview="/assets/img/work/luke-vehorn-self-portrait-960.webp" data-ratio="0.8025">
+  <td class="index__thumb"><img class="" src="/assets/img/work/luke-vehorn-self-portrait-480.webp" width="1499" height="1868" alt="Self Portrait, mezzotint portrait by Luke Vehorn" loading="lazy" decoding="async"></td>
+  <td class="index__title"><a href="/work/intaglio/self-portrait">Self Portrait</a></td>
+  <td>Mezzotint</td>
+  <td class="mono">4 × 4 in</td>
+  
+</tr></tbody>
+    </table>
+    <figure class="index__preview" aria-hidden="true"><img alt=""></figure>
+  </div>
+  <p class="tiles-empty" hidden>Nothing here yet.</p>
+</div></section>
+<section class="section section--tight"><a class="continue" href="/work/painting">
+  <span class="label">Next</span>
+  <span class="continue__title">Paintings <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15m-5-5 5 5-5 5"/></svg></span>
+  <ul class="strip" aria-hidden="true"><li style="--r:0.7852"><img class="" src="/assets/img/work/luke-vehorn-i-know-what-i-know-480.webp" width="958" height="1220" alt="I Know What I Know, oil on canvas portrait by Luke Vehorn" loading="lazy" decoding="async"></li><li style="--r:0.6649"><img class="" src="/assets/img/work/luke-vehorn-bill-480.webp" width="984" height="1480" alt="Bill, oil on canvas portrait by Luke Vehorn" loading="lazy" decoding="async"></li><li style="--r:0.7369"><img class="" src="/assets/img/work/luke-vehorn-diamonds-on-the-soles-of-her-shoes-480.webp" width="899" height="1220" alt="Diamonds on the Soles of Her Shoes, oil on canvas portrait by Luke Vehorn" loading="lazy" decoding="async"></li><li style="--r:1.3418"><img class="" src="/assets/img/work/luke-vehorn-gumboots-480.webp" width="1637" height="1220" alt="Gumboots, oil on canvas portrait by Luke Vehorn" loading="lazy" decoding="async"></li><li style="--r:1.5426"><img class="" src="/assets/img/work/luke-vehorn-humor-nelson-mandela-480.webp" width="1049" height="680" alt="Humor (Nelson Mandela), oil on canvas portrait by Luke Vehorn" loading="lazy" decoding="async"></li></ul>
+</a></section>
 </main>
 <footer class="site-footer">
   <div class="site-footer__grid">
@@ -148,7 +252,7 @@
       <h2 id="follow-title" class="label">Follow the studio</h2>
       <p>Works in progress and the full archive live on Instagram.</p>
       <a class="text-link" href="https://www.instagram.com/lukevehornart/" rel="me noopener" target="_blank">@lukevehornart</a>
-      <ul class="social"><li><a href="https://www.instagram.com/lukevehornart/" rel="me noopener" target="_blank" aria-label="Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></a></li></ul>
+      <ul class="social"><li><a href="https://www.instagram.com/lukevehornart/" rel="me noopener" target="_blank" aria-label="Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></a></li><li><a href="https://www.facebook.com/lukevehorn" rel="me noopener" target="_blank" aria-label="Facebook (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.7h2.6l.4-3h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21h3.1z"/></svg></a></li><li><a href="https://www.pinterest.com/lukevehorn/" rel="me noopener" target="_blank" aria-label="Pinterest (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.5c-5.3 0-8 3.8-8 7 0 1.9.7 3.6 2.3 4.3.3.1.5 0 .6-.3l.2-.9c.1-.3 0-.4-.2-.7-.5-.6-.8-1.3-.8-2.4 0-3.1 2.3-5.8 6-5.8 3.3 0 5.1 2 5.1 4.7 0 3.5-1.6 6.5-3.9 6.5-1.3 0-2.2-1-1.9-2.3.4-1.5 1.1-3.2 1.1-4.3 0-1-.5-1.8-1.6-1.8-1.3 0-2.3 1.3-2.3 3.1 0 1.1.4 1.9.4 1.9l-1.5 6.5c-.4 1.9-.1 4.3 0 4.5 0 .1.2.2.3 0 .1-.1 1.5-1.9 2-3.6l.8-3c.4.7 1.5 1.4 2.7 1.4 3.6 0 6-3.3 6-7.6 0-3.3-2.8-6.3-7.1-6.3z"/></svg></a></li></ul>
     </section>
     <section aria-labelledby="more-title">
       <h2 id="more-title" class="label">Also</h2>

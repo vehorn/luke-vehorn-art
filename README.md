@@ -17,7 +17,7 @@ step on Vercel: the pages in this repo are the site.
 | `js/site.js` | Signature intro, menu, filters, lightbox, sharing, forms. |
 | `js/viewing-room.js`, `js/process.js` | The Viewing Room wall and the process pages. |
 | `assets/img/` | Web-ready images only. Originals stay on Luke's Mac. |
-| `assets/fonts/` | Inter (SIL Open Font License, see `Inter-OFL.txt`). |
+| `assets/fonts/` | Schibsted Grotesk and IBM Plex Mono (SIL Open Font License, see the `-OFL.txt` files). |
 | `tools/` | `images.py` (make web images) and `build.py` (make pages). |
 | `vercel.json` | Clean URLs, caching, and the pre-launch `noindex` header. |
 | `llms.txt` | Plain-text summary of the site for AI search tools. |
