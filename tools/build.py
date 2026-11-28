@@ -1,0 +1,885 @@
+#!/usr/bin/env python3
+"""Build the static pages for lukevehorn.com.
+
+Everything on the site comes from three data files:
+  data/works.json    artworks, media, viewing rooms
+  data/process.json  the mezzotint and woodblock process steps
+  data/images.json   image sizes (written by tools/images.py)
+
+    python3 tools/build.py            # pages for Vercel (clean URLs)
+    python3 tools/build.py --preview DIR  # self-contained copy with relative
+                                          # links, for a private preview
+
+No dependencies beyond Python 3. The generated .html files are committed,
+so Vercel serves them as-is with no build step.
+"""
+import argparse, html, json, os, re, shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SITE = {
+    "name": "Luke Vehorn",
+    "domain": "https://lukevehorn.com",
+    "tagline": "Painter and printmaker, Charleston, South Carolina",
+    "description": "Luke Vehorn is a Charleston, South Carolina painter and woodblock printmaker working in portraiture and the figure: oil paintings, woodblock prints and mezzotints.",
+    "instagram": "https://www.instagram.com/lukevehornart/",
+    "instagram_handle": "@lukevehornart",
+    "facebook": None,   # add the page URL when confirmed
+    "pinterest": None,  # add the profile URL when confirmed
+    "heron": "https://heronandheir.com",
+    # Web3Forms access key. Leave empty until the @lukevehorn.com key exists;
+    # the forms then explain that they are not switched on yet.
+    "web3forms_key": "",
+    # Keep the site out of search engines until GO LIVE.
+    "noindex": True,
+}
+
+D = json.loads((ROOT / "data/works.json").read_text())
+P = json.loads((ROOT / "data/process.json").read_text())
+IMG = json.loads((ROOT / "data/images.json").read_text())
+MEDIA = D["media"]
+WORKS = D["works"]
+BY_SLUG = {w["slug"]: w for w in WORKS}
+MEDIA_ORDER = ["painting", "woodblock", "intaglio"]
+SIG_PATHS = re.findall(r'<path d="([^"]+)"', (ROOT / "assets/img/vehorn-signature.svg").read_text())
+
+# Pen strokes that "write" the signature in the intro. Coordinates are in the
+# signature's own 277.76 x 102.96 space, in the order the name is signed.
+PEN = [
+    "M2,38 C10,48 20,74 29,98", "M29,98 C31,70 38,34 59,4",
+    "M84,36 C66,36 50,44 47,52 C46,60 66,56 88,54",
+    "M86,56 C72,64 57,70 53,82 C50,94 62,96 74,94 C84,91 90,84 96,79",
+    "M109,30 L108,92", "M110,60 C120,58 126,44 127,26", "M127,26 L127,93",
+    "M131,55 C146,55 160,54 168,59 C182,66 184,92 166,98 C152,102 148,92 150,82 C151,72 156,64 166,62",
+    "M191,47 L190,99", "M192,49 C206,45 220,50 216,61 C213,68 204,72 199,70",
+    "M203,72 C215,78 226,82 233,84", "M199,88 C208,84 220,88 230,99",
+    "M234,100 C232,82 231,62 240,54", "M240,54 C248,66 256,76 262,79",
+    "M240,71 C247,80 256,90 268,100", "M262,79 C266,60 262,30 265,6",
+    "M265,6 C270,40 274,70 270,100",
+]
+# Thin paint running from the bottom of a few letters:
+# (x, y_start, length, width at the letter, width at the tip)
+DRIPS = [(28.4, 95, 34, 4.4, 2.3), (127.3, 90, 50, 3.8, 2.0), (166.2, 96, 22, 3.2, 1.8), (270.4, 97, 38, 4.0, 2.1)]
+
+esc = lambda s: html.escape(str(s), quote=True)
+
+
+# ---------------------------------------------------------------- links
+class Linker:
+    def __init__(self, mode, page):
+        self.mode, self.page = mode, page  # page: output path without .html, e.g. "work/painting/bill"
+
+    def href(self, target, query=""):
+        target = target.strip("/")
+        if self.mode == "clean":
+            return "/" + target + query
+        dest = (target or "index") + ".html"
+        here = os.path.dirname(self.page)
+        return os.path.relpath(dest, here or ".") + query
+
+    def asset(self, path):
+        path = path.strip("/")
+        if self.mode == "clean":
+            return "/" + path
+        return os.path.relpath(path, os.path.dirname(self.page) or ".")
+
+
+def abs_url(target):
+    return SITE["domain"] + ("/" + target.strip("/") if target.strip("/") else "")
+
+
+# ---------------------------------------------------------------- helpers
+def fmt_in(v):
+    return ("%g" % v)
+
+
+def size_text(w):
+    if not w.get("h") or not w.get("w"):
+        return None
+    cm = lambda v: round(v * 2.54)
+    return f"{fmt_in(w['h'])} × {fmt_in(w['w'])} in ({cm(w['h'])} × {cm(w['w'])} cm)"
+
+
+def size_short(w):
+    if not w.get("h") or not w.get("w"):
+        return None
+    return f"{fmt_in(w['h'])} × {fmt_in(w['w'])} in"
+
+
+def work_path(w):
+    return f"work/{w['medium']}/{w['slug']}"
+
+
+def alt_text(w):
+    subj = {"portrait": "portrait", "figure": "figure study", "other": "print"}[w["subject"]]
+    return f"{w['title']}, {w['technique'].lower()} {subj} by Luke Vehorn"
+
+
+def picture(L, w, sizes, cls="", loading="lazy", fetchpriority=None):
+    slug = w["slug"]
+    m = IMG["work"][slug]
+    src = lambda x: L.asset(f"assets/img/work/luke-vehorn-{slug}-{x}.webp")
+    srcset = ", ".join(f"{src(x)} {x}w" for x in m["widths"])
+    default = src(m["widths"][min(1, len(m["widths"]) - 1)])
+    fp = f' fetchpriority="{fetchpriority}"' if fetchpriority else ""
+    return (f'<img class="{cls}" src="{default}" srcset="{srcset}" sizes="{sizes}" '
+            f'width="{m["w"]}" height="{m["h"]}" alt="{esc(alt_text(w))}" loading="{loading}" decoding="async"{fp}>')
+
+
+def ratio(w):
+    m = IMG["work"][w["slug"]]
+    return m["w"] / m["h"]
+
+
+def largest(L, w):
+    m = IMG["work"][w["slug"]]
+    return L.asset(f"assets/img/work/luke-vehorn-{w['slug']}-{m['widths'][-1]}.webp")
+
+
+def proc_img(L, key, sizes, cls="", loading="lazy", alt=""):
+    m = IMG["process"][key]
+    srcset = ", ".join(f"{L.asset(f'assets/img/process/{key}-{x}.webp')} {x}w" for x in m["widths"])
+    return (f'<img class="{cls}" src="{L.asset(f"assets/img/process/{key}-{m["widths"][0]}.webp")}" srcset="{srcset}" '
+            f'sizes="{sizes}" width="{m["w"]}" height="{m["h"]}" alt="{esc(alt)}" loading="{loading}" decoding="async">')
+
+
+def studio_img(L, sizes, cls="", loading="lazy"):
+    m = IMG["studio"]["press"]
+    srcset = ", ".join(f"{L.asset(f'assets/img/studio/luke-vehorn-studio-press-{x}.webp')} {x}w" for x in m["widths"])
+    return (f'<img class="{cls}" src="{L.asset(f"assets/img/studio/luke-vehorn-studio-press-{m["widths"][0]}.webp")}" srcset="{srcset}" sizes="{sizes}" '
+            f'width="{m["w"]}" height="{m["h"]}" alt="The etching press in Luke Vehorn\'s print studio, with VEHORN lettered in reverse in the foreground" loading="{loading}" decoding="async">')
+
+
+ICONS = {
+    "instagram": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg>',
+    "facebook": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.7h2.6l.4-3h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21h3.1z"/></svg>',
+    "pinterest": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.5c-5.3 0-8 3.8-8 7 0 1.9.7 3.6 2.3 4.3.3.1.5 0 .6-.3l.2-.9c.1-.3 0-.4-.2-.7-.5-.6-.8-1.3-.8-2.4 0-3.1 2.3-5.8 6-5.8 3.3 0 5.1 2 5.1 4.7 0 3.5-1.6 6.5-3.9 6.5-1.3 0-2.2-1-1.9-2.3.4-1.5 1.1-3.2 1.1-4.3 0-1-.5-1.8-1.6-1.8-1.3 0-2.3 1.3-2.3 3.1 0 1.1.4 1.9.4 1.9l-1.5 6.5c-.4 1.9-.1 4.3 0 4.5 0 .1.2.2.3 0 .1-.1 1.5-1.9 2-3.6l.8-3c.4.7 1.5 1.4 2.7 1.4 3.6 0 6-3.3 6-7.6 0-3.3-2.8-6.3-7.1-6.3z"/></svg>',
+    "link": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>',
+    "share": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg>',
+    "arrow": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15m-5-5 5 5-5 5"/></svg>',
+    "close": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>',
+}
+
+
+def socials():
+    out = [("instagram", "Instagram", SITE["instagram"])]
+    if SITE["facebook"]:
+        out.append(("facebook", "Facebook", SITE["facebook"]))
+    if SITE["pinterest"]:
+        out.append(("pinterest", "Pinterest", SITE["pinterest"]))
+    return out
+
+
+def social_links(cls="social"):
+    items = "".join(f'<li><a href="{u}" rel="me noopener" target="_blank" aria-label="{n} (opens in a new tab)">{ICONS[k]}</a></li>' for k, n, u in socials())
+    return f'<ul class="{cls}">{items}</ul>'
+
+
+def signature_svg(cls="sig", title=True):
+    paths = "".join(f'<path d="{d}"/>' for d in SIG_PATHS)
+    t = '<title>Luke Vehorn</title>' if title else ""
+    return f'<svg class="{cls}" viewBox="0 0 277.76 102.96" role="img" aria-label="Luke Vehorn" fill="currentColor">{t}{paths}</svg>'
+
+
+def intro_overlay():
+    mask = "".join(f'<path class="pen" d="{d}"/>' for d in PEN)
+    paths = "".join(f'<path d="{d}"/>' for d in SIG_PATHS)
+    drips = ""
+    for x, y, ln, w0, w1 in DRIPS:
+        stem = f"M{x - w0 / 2:.2f},{y} L{x - w1 / 2:.2f},{y + ln} L{x + w1 / 2:.2f},{y + ln} L{x + w0 / 2:.2f},{y} Z"
+        drips += (f'<g class="drip" data-len="{ln}"><path d="{stem}"/>'
+                  f'<circle cx="{x}" cy="{y + ln}" r="{w1 * 1.08:.2f}"/></g>')
+    return f'''<div class="intro" aria-hidden="true">
+  <svg class="intro__sig" viewBox="-4 -4 286 160">
+    <defs><mask id="pen" maskUnits="userSpaceOnUse" x="-4" y="-4" width="286" height="160">{mask}</mask></defs>
+    <g class="intro__ink" mask="url(#pen)">{paths}</g>
+    <g class="intro__drips">{drips}</g>
+  </svg>
+  <p class="intro__skip">Click to skip</p>
+</div>'''
+
+
+NAV = [("work", "Work"), ("viewing-room", "Viewing Room"), ("process", "Process"), ("about", "About"), ("contact", "Contact")]
+
+
+def layout(L, *, title, description, body, section="", canonical, og_image=None, og_type="website", jsonld=None, scripts=(), body_class="", hide_intro=False):
+    full_title = f"{title} — {SITE['name']}" if title != SITE["name"] else f"{SITE['name']} — {SITE['tagline']}"
+    og_image = og_image or abs_url("assets/img/studio/luke-vehorn-studio-press.jpg")
+    nav = "".join(
+        f'<li><a href="{L.href(t)}"{" aria-current=\"page\"" if section == t else ""}>{n}</a></li>' for t, n in NAV)
+    robots = '<meta name="robots" content="noindex, nofollow">' if SITE["noindex"] else '<meta name="robots" content="index, follow, max-image-preview:large">'
+    ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
+    extra = "".join(f'<script src="{L.asset(s)}" defer></script>' for s in scripts)
+    intro = "" if hide_intro else intro_overlay()
+    intro_boot = "" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>"""
+    year = "2026"
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(full_title)}</title>
+<meta name="description" content="{esc(description)}">
+{robots}
+<link rel="canonical" href="{canonical}">
+<meta property="og:site_name" content="{SITE['name']}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:image" content="{og_image}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="{L.asset('assets/img/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{L.asset('assets/img/favicon-32.png')}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{L.asset('assets/img/apple-touch-icon.png')}">
+<link rel="preload" href="{L.asset('assets/fonts/inter-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{L.asset('css/styles.css')}">
+{intro_boot}
+{ld}
+<script src="{L.asset('js/site.js')}" defer></script>{extra}
+</head>
+<body class="{body_class}">
+{intro}
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="{L.href('')}">{signature_svg()}</a>
+  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-toggle__bar"></span><span class="visually-hidden">Menu</span></button>
+  <nav id="site-nav" class="site-nav" aria-label="Main">
+    <ul>{nav}</ul>
+    {social_links("social social--nav")}
+  </nav>
+</header>
+<main id="main">
+{body}
+</main>
+<footer class="site-footer">
+  <div class="site-footer__grid">
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title" class="label">Studio notes</h2>
+      <p>New work, shows and print releases, a few times a year. People on the list see new pieces first.</p>
+      {signup_form()}
+    </section>
+    <section aria-labelledby="follow-title">
+      <h2 id="follow-title" class="label">Follow the studio</h2>
+      <p>Works in progress and the full archive live on Instagram.</p>
+      <a class="text-link" href="{SITE['instagram']}" rel="me noopener" target="_blank">{SITE['instagram_handle']}</a>
+      {social_links()}
+    </section>
+    <section aria-labelledby="more-title">
+      <h2 id="more-title" class="label">Also</h2>
+      <ul class="footer-links">
+        <li><a href="{L.href('commissions')}">Commissions</a></li>
+        <li><a href="{L.href('cv')}">CV</a></li>
+        <li><a href="{SITE['heron']}" rel="noopener" target="_blank">Heron &amp; Heir</a></li>
+      </ul>
+    </section>
+  </div>
+  <div class="site-footer__base">
+    <a class="brand brand--footer" href="{L.href('')}">{signature_svg(title=False)}</a>
+    <p>© {year} Luke Vehorn. Charleston, South Carolina. All artwork images are the property of the artist.</p>
+  </div>
+</footer>
+<dialog class="lightbox" aria-label="Artwork viewer">
+  <button class="lightbox__close" type="button" aria-label="Close">{ICONS['close']}</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</dialog>
+</body>
+</html>
+'''
+
+
+def signup_form():
+    key = SITE["web3forms_key"]
+    state = "" if key else ' data-off="true"'
+    return f'''<form class="signup" action="https://api.web3forms.com/submit" method="POST"{state}>
+  <input type="hidden" name="access_key" value="{esc(key)}">
+  <input type="hidden" name="subject" value="Studio notes signup — lukevehorn.com">
+  <input type="hidden" name="from_name" value="lukevehorn.com">
+  <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off">
+  <label class="visually-hidden" for="signup-email">Email address</label>
+  <div class="signup__row">
+    <input id="signup-email" type="email" name="email" placeholder="Email address" autocomplete="email" required>
+    <button type="submit" class="btn btn--small">Join</button>
+  </div>
+  <p class="form-status" role="status"></p>
+</form>'''
+
+
+def person_ld():
+    return {
+        "@context": "https://schema.org", "@type": "Person", "name": "Luke Vehorn",
+        "url": SITE["domain"], "jobTitle": "Painter and printmaker",
+        "address": {"@type": "PostalAddress", "addressLocality": "Charleston", "addressRegion": "SC", "addressCountry": "US"},
+        "alumniOf": {"@type": "CollegeOrUniversity", "name": "College of Charleston"},
+        "sameAs": [u for _, _, u in socials()] + [SITE["heron"]],
+    }
+
+
+def work_ld(w):
+    m = IMG["work"][w["slug"]]
+    d = {
+        "@context": "https://schema.org", "@type": "VisualArtwork", "name": w["title"],
+        "url": abs_url(work_path(w)), "image": abs_url(f"assets/img/work/{m['jpg']}"),
+        "artform": {"painting": "Painting", "woodblock": "Woodblock print", "intaglio": "Mezzotint"}[w["medium"]],
+        "artMedium": w["technique"],
+        "creator": {"@type": "Person", "name": "Luke Vehorn", "url": SITE["domain"]},
+    }
+    if w.get("h"):
+        d["height"] = {"@type": "Distance", "name": f"{fmt_in(w['h'])} in"}
+        d["width"] = {"@type": "Distance", "name": f"{fmt_in(w['w'])} in"}
+    if w.get("edition"):
+        d["artEdition"] = w["edition"]["size"]
+        d["offers"] = {"@type": "Offer", "price": w["edition"]["price"], "priceCurrency": "USD",
+                       "availability": "https://schema.org/InStock" if w["edition"]["available"] else "https://schema.org/SoldOut"}
+    return d
+
+
+def crumbs(L, items):
+    lis = "".join(f'<li><a href="{L.href(t)}">{esc(n)}</a></li>' if t is not None else f'<li aria-current="page">{esc(n)}</li>' for t, n in items)
+    return f'<nav class="crumbs" aria-label="Breadcrumb"><ol>{lis}</ol></nav>'
+
+
+def work_card(L, w, sizes="(min-width: 1100px) 30vw, (min-width: 700px) 45vw, 90vw"):
+    r = ratio(w)
+    size = size_short(w)
+    meta = esc(w["technique"]) + (f" · {size}" if size else "")
+    return f'''<li class="tile" data-subject="{w['subject']}" style="--r:{r:.4f}">
+  <a href="{L.href(work_path(w))}">
+    <span class="tile__img">{picture(L, w, sizes)}</span>
+    <span class="tile__cap"><span class="tile__title">{esc(w['title'])}</span><span class="tile__meta">{meta}</span></span>
+  </a>
+</li>'''
+
+
+def filter_bar(ws):
+    counts = {k: sum(1 for w in ws if w["subject"] == k) for k in ("portrait", "figure")}
+    btn = lambda k, n, c, on=False: f'<button type="button" data-filter="{k}" aria-pressed="{"true" if on else "false"}">{n} <span>{c}</span></button>'
+    return f'''<div class="filters" role="group" aria-label="Filter by subject">
+  {btn("all", "All", len(ws), True)}{btn("portrait", "Portrait", counts["portrait"])}{btn("figure", "Figure", counts["figure"])}
+</div>'''
+
+
+# ---------------------------------------------------------------- pages
+def page_home(L):
+    hero = BY_SLUG["i-know-what-i-know"]
+    murray = BY_SLUG["mr-murray"]
+    cards = ""
+    reps = {"painting": "diamonds-on-the-soles-of-her-shoes", "woodblock": "julie", "intaglio": "hot-under-the-collar"}
+    for k in MEDIA_ORDER:
+        w = BY_SLUG[reps[k]]
+        n = sum(1 for x in WORKS if x["medium"] == k)
+        cards += f'''<li class="medium-card">
+  <a href="{L.href('work/' + k)}">
+    <span class="medium-card__img">{picture(L, w, "(min-width: 900px) 30vw, 90vw")}</span>
+    <span class="medium-card__name">{MEDIA[k]['name']}</span>
+    <span class="medium-card__meta">{esc(MEDIA[k]['blurb'])}</span>
+    <span class="medium-card__count">{n} works {ICONS['arrow']}</span>
+  </a>
+</li>'''
+    room = D["viewingRooms"][0]
+    mini = ""
+    for slug in ["tide", "bill", "mr-murray", "with-grace", "gumboots"]:
+        w = BY_SLUG[slug]
+        mat = 0 if w["medium"] == "painting" else (3.5 if w["h"] < 20 else 2.5)
+        mini += f'<li class="mini-wall__work{" is-matted" if mat else ""}" style="--h:{w["h"] + 2 * mat};--w:{w["w"] + 2 * mat};--mat:{mat}">{picture(L, w, "12vw")}</li>'
+    ed = murray["edition"]
+    body = f'''
+<section class="hero">
+  <div class="hero__text">
+    <p class="label">Painting · Woodblock · Intaglio</p>
+    <h1 class="hero__title">Portraits and the figure, in oil, wood and copper.</h1>
+    <p class="hero__lede">Luke Vehorn is a painter and woodblock printmaker based in Charleston, South Carolina.</p>
+    <p class="hero__links"><a class="btn" href="{L.href('work')}">View the work</a> <a class="text-link" href="{L.href('viewing-room/' + room['slug'])}">Enter the Viewing Room</a></p>
+  </div>
+  <figure class="hero__art">
+    <a href="{L.href(work_path(hero))}">{picture(L, hero, "(min-width: 900px) 52vw, 92vw", loading="eager", fetchpriority="high")}</a>
+    <figcaption><span>{esc(hero['title'])}</span> {esc(hero['technique'])}, {size_short(hero)}</figcaption>
+  </figure>
+</section>
+
+<section class="band band--wall release" aria-labelledby="release-title">
+  <figure class="release__art"><a href="{L.href(work_path(murray))}">{picture(L, murray, "(min-width: 900px) 34vw, 80vw")}</a></figure>
+  <div class="release__text">
+    <p class="label">New edition</p>
+    <h2 id="release-title" class="display">{esc(murray['title'])}</h2>
+    <p class="release__meta">{esc(murray['technique'])} · {size_short(murray)}<br>Edition of {ed['size']} · {ed['available']} of {ed['size']} available</p>
+    <p class="price">${ed['price']}</p>
+    <p class="release__links"><a class="btn" href="{L.href('contact', '?work=' + murray['slug'])}">Inquire to purchase</a> <a class="text-link" href="{L.href(work_path(murray))}">See the print</a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="work-title">
+  <div class="section__head">
+    <h2 id="work-title" class="display">The work</h2>
+    <a class="text-link" href="{L.href('work')}">All work</a>
+  </div>
+  <ul class="medium-cards">{cards}</ul>
+</section>
+
+<section class="band band--wall vr-teaser" aria-labelledby="vr-title">
+  <div class="vr-teaser__text">
+    <p class="label">Viewing Room</p>
+    <h2 id="vr-title" class="display">See the work at its real size.</h2>
+    <p>{esc(room['intro'])}</p>
+    <a class="btn" href="{L.href('viewing-room/' + room['slug'])}">Walk the room</a>
+  </div>
+  <ul class="mini-wall" aria-hidden="true">{mini}</ul>
+</section>
+
+<section class="section" aria-labelledby="process-title">
+  <div class="section__head">
+    <h2 id="process-title" class="display">How the prints are made</h2>
+    <a class="text-link" href="{L.href('process')}">Process</a>
+  </div>
+  <ul class="process-cards">
+    <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-03', '(min-width: 900px) 45vw, 92vw', alt='Rocking a copper plate for a mezzotint')}<span class="process-cards__name">Mezzotint</span><span class="process-cards__meta">Eleven steps from bare copper to print</span></a></li>
+    <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-06', '(min-width: 900px) 45vw, 92vw', alt='Rolling ink onto a carved woodblock portrait')}<span class="process-cards__name">Woodblock</span><span class="process-cards__meta">Ten steps from sanded block to print</span></a></li>
+  </ul>
+</section>
+
+<section class="band ig" aria-labelledby="ig-title">
+  <div class="ig__img">{studio_img(L, "(min-width: 900px) 50vw, 100vw")}</div>
+  <div class="ig__text">
+    <p class="label">In the studio</p>
+    <h2 id="ig-title" class="display">There is more on Instagram.</h2>
+    <p>This site shows finished, selected work. Works in progress, studies and the full archive are posted on Instagram first.</p>
+    <a class="btn" href="{SITE['instagram']}" rel="me noopener" target="_blank">{ICONS['instagram']} Follow {SITE['instagram_handle']}</a>
+  </div>
+</section>
+'''
+    return layout(L, title=SITE["name"], description=SITE["description"], body=body, canonical=abs_url(""),
+                  jsonld=[person_ld(), {"@context": "https://schema.org", "@type": "WebSite", "name": SITE["name"], "url": SITE["domain"]}],
+                  body_class="page-home")
+
+
+def page_work_index(L):
+    groups = ""
+    for k in MEDIA_ORDER:
+        ws = [w for w in WORKS if w["medium"] == k]
+        tiles = "".join(work_card(L, w) for w in ws[:6])
+        groups += f'''<section class="work-group" aria-labelledby="g-{k}">
+  <div class="section__head">
+    <h2 id="g-{k}" class="display"><a href="{L.href('work/' + k)}">{MEDIA[k]['name']}</a></h2>
+    <a class="text-link" href="{L.href('work/' + k)}">All {len(ws)} {MEDIA[k]['plural'].lower()}</a>
+  </div>
+  <ul class="tiles">{tiles}</ul>
+</section>'''
+    body = f'''<section class="page-head">
+  <p class="label">Work</p>
+  <h1 class="page-title">Painting, woodblock and intaglio.</h1>
+  <p class="page-lede">Portraits and figures across three media. Everything here is selected; the full archive and works in progress are on <a class="text-link" href="{SITE['instagram']}" rel="me noopener" target="_blank">Instagram</a>.</p>
+  <nav class="medium-tabs" aria-label="Media">{''.join(f'<a href="{L.href("work/" + k)}">{MEDIA[k]["name"]}</a>' for k in MEDIA_ORDER)}</nav>
+</section>
+{groups}'''
+    return layout(L, title="Work", description="Paintings, woodblock prints and mezzotints by Luke Vehorn: portraits and the figure.", body=body, section="work", canonical=abs_url("work"))
+
+
+def page_medium(L, k):
+    ws = [w for w in WORKS if w["medium"] == k]
+    tiles = "".join(work_card(L, w) for w in ws)
+    tabs = "".join(f'<a href="{L.href("work/" + m)}"{" aria-current=\"page\"" if m == k else ""}>{MEDIA[m]["name"]}</a>' for m in MEDIA_ORDER)
+    note = ""
+    if k == "intaglio":
+        note = f'<p class="page-note">Every plate is a mezzotint. <a class="text-link" href="{L.href("process/mezzotint")}">See how one is made</a>.</p>'
+    if k == "woodblock":
+        note = f'<p class="page-note"><a class="text-link" href="{L.href("process/woodblock")}">See how a woodblock print is made</a>.</p>'
+    body = f'''<section class="page-head">
+  {crumbs(L, [("work", "Work"), (None, MEDIA[k]["name"])])}
+  <h1 class="page-title">{MEDIA[k]['plural']}</h1>
+  <p class="page-lede">{esc(MEDIA[k]['blurb'])}</p>
+  {note}
+  <nav class="medium-tabs" aria-label="Media">{tabs}</nav>
+  {filter_bar(ws)}
+</section>
+<ul class="tiles tiles--full" data-filterable>{tiles}</ul>
+<p class="tiles-empty" hidden>Nothing here yet.</p>'''
+    return layout(L, title=MEDIA[k]["plural"], description=f"{MEDIA[k]['plural']} by Luke Vehorn. {MEDIA[k]['blurb']}", body=body, section="work",
+                  canonical=abs_url("work/" + k))
+
+
+def page_artwork(L, w):
+    ws = [x for x in WORKS if x["medium"] == w["medium"]]
+    i = ws.index(w)
+    prev_w, next_w = ws[i - 1], ws[(i + 1) % len(ws)]
+    m = IMG["work"][w["slug"]]
+    size = size_text(w)
+    rows = f'<div><dt>Medium</dt><dd>{esc(w["technique"])}</dd></div>'
+    if size:
+        rows += f'<div><dt>Size</dt><dd>{size}</dd></div>'
+    rows += f'<div><dt>Subject</dt><dd>{w["subject"].capitalize() if w["subject"] != "other" else "—"}</dd></div>'
+    if w.get("edition"):
+        e = w["edition"]
+        avail = f'''<div class="avail avail--edition">
+  <p class="avail__line">Edition of {e['size']} · <strong>{e['available']} of {e['size']} available</strong></p>
+  <p class="price">${e['price']}</p>
+  <a class="btn" href="{L.href('contact', '?work=' + w['slug'])}">Inquire to purchase</a>
+</div>'''
+    else:
+        avail = f'''<div class="avail">
+  <p class="avail__line">For availability and pricing, get in touch.</p>
+  <a class="btn" href="{L.href('contact', '?work=' + w['slug'])}">Inquire about this work</a>
+</div>'''
+    url = abs_url(work_path(w))
+    img_abs = abs_url(f"assets/img/work/{m['jpg']}")
+    desc = f"{w['title']} by Luke Vehorn. {w['technique']}" + (f", {size_short(w)}." if size else ".")
+    pin = f"https://www.pinterest.com/pin/create/button/?url={html.escape(url)}&media={html.escape(img_abs)}&description={html.escape(desc)}"
+    share = f'''<div class="share" aria-label="Share">
+  <span class="label">Share</span>
+  <a class="share__btn" href="{esc(pin)}" target="_blank" rel="noopener" data-popup aria-label="Save to Pinterest">{ICONS['pinterest']}</a>
+  <a class="share__btn" href="https://www.facebook.com/sharer/sharer.php?u={esc(url)}" target="_blank" rel="noopener" data-popup aria-label="Share on Facebook">{ICONS['facebook']}</a>
+  <button class="share__btn" type="button" data-copy="{esc(url)}" aria-label="Copy link">{ICONS['link']}</button>
+  <button class="share__btn" type="button" data-share data-url="{esc(url)}" data-title="{esc(w['title'] + ' — Luke Vehorn')}" aria-label="Share" hidden>{ICONS['share']}</button>
+  <span class="share__status" role="status"></span>
+</div>'''
+    more = [x for x in ws if x is not w][:4]
+    more_tiles = "".join(work_card(L, x, "(min-width: 900px) 22vw, 45vw") for x in more)
+    body = f'''<article class="artwork">
+  {crumbs(L, [("work", "Work"), ("work/" + w["medium"], MEDIA[w["medium"]]["name"]), (None, w["title"])])}
+  <div class="artwork__grid">
+    <figure class="artwork__art" style="--r:{ratio(w):.4f}">
+      <button class="artwork__zoom" type="button" data-zoom="{largest(L, w)}" data-caption="{esc(w['title'] + ' — ' + w['technique'])}" aria-label="View larger">
+        {picture(L, w, "(min-width: 1000px) 60vw, 94vw", loading="eager", fetchpriority="high")}
+      </button>
+      <figcaption class="artwork__hint">Click the image to view larger</figcaption>
+    </figure>
+    <div class="artwork__info">
+      <p class="label">{MEDIA[w['medium']]['name']}</p>
+      <h1 class="artwork__title">{esc(w['title'])}</h1>
+      <dl class="facts">{rows}</dl>
+      {avail}
+      {share}
+    </div>
+  </div>
+  <nav class="pager" aria-label="More {MEDIA[w['medium']]['plural'].lower()}">
+    <a href="{L.href(work_path(prev_w))}" rel="prev"><span class="label">Previous</span>{esc(prev_w['title'])}</a>
+    <a href="{L.href(work_path(next_w))}" rel="next"><span class="label">Next</span>{esc(next_w['title'])}</a>
+  </nav>
+</article>
+<section class="section" aria-labelledby="more-title-a">
+  <div class="section__head"><h2 id="more-title-a" class="display">More {MEDIA[w['medium']]['plural'].lower()}</h2><a class="text-link" href="{L.href('work/' + w['medium'])}">View all</a></div>
+  <ul class="tiles">{more_tiles}</ul>
+</section>'''
+    return layout(L, title=w["title"], description=desc, body=body, section="work", canonical=url, og_image=img_abs,
+                  og_type="article", jsonld=[work_ld(w)])
+
+
+def page_vr_index(L):
+    cards = ""
+    for r in D["viewingRooms"]:
+        w = BY_SLUG[r["works"][0]]
+        cards += f'''<li class="room-card"><a href="{L.href('viewing-room/' + r['slug'])}">
+  <span class="room-card__img">{picture(L, w, "(min-width: 900px) 40vw, 92vw")}</span>
+  <span class="room-card__text"><span class="label">{esc(r['kicker'])}</span><span class="room-card__title">{esc(r['title'])}</span><span>{esc(r['intro'])}</span><span class="room-card__count">{len(r['works'])} works {ICONS['arrow']}</span></span>
+</a></li>'''
+    body = f'''<section class="page-head">
+  <p class="label">Viewing Room</p>
+  <h1 class="page-title">Shows and new work, hung as they would be in the gallery.</h1>
+  <p class="page-lede">Each room hangs a body of work along a single wall at true relative scale, with wall labels, so you can see how big the pieces really are. New shows open here first.</p>
+</section>
+<ul class="room-cards">{cards}</ul>'''
+    return layout(L, title="Viewing Room", description="Luke Vehorn's online viewing rooms: shows and new work at true scale.", body=body, section="viewing-room", canonical=abs_url("viewing-room"))
+
+
+def page_vr(L, r):
+    items = ""
+    for n, slug in enumerate(r["works"], 1):
+        w = BY_SLUG[slug]
+        m = IMG["work"][slug]
+        size = size_short(w)
+        items += f'''<li class="vr-work" data-h="{w['h']}" data-w="{w['w']}" data-medium="{w['medium']}" style="--r:{ratio(w):.4f}">
+  <button class="vr-work__frame" type="button" data-zoom="{largest(L, w)}" data-caption="{esc(w['title'] + ' — ' + w['technique'] + (', ' + size if size else ''))}" aria-label="Look closer at {esc(w['title'])}">
+    {picture(L, w, "(min-width: 900px) 40vw, 80vw")}
+  </button>
+  <div class="vr-label">
+    <span class="vr-label__n">{n:02d}</span>
+    <span class="vr-label__title">{esc(w['title'])}</span>
+    <span>{esc(w['technique'])}</span>
+    <span>{size or ''}</span>
+    <span class="vr-label__links"><a href="{L.href(work_path(w))}">Details</a> · <a href="{L.href('contact', '?work=' + slug)}">Inquire</a></span>
+  </div>
+  <svg class="vr-scale" viewBox="0 0 100 100" aria-hidden="true"></svg>
+</li>'''
+    body = f'''<section class="vr" data-room>
+  <div class="vr__intro">
+    {crumbs(L, [("viewing-room", "Viewing Room"), (None, r["title"])])}
+    <h1 class="page-title">{esc(r['title'])}</h1>
+    <p class="page-lede">{esc(r['intro'])}</p>
+    <p class="vr__how label"><span class="vr__how-desk">Scroll to walk along the wall · Click a work to look closer</span><span class="vr__how-mob">Swipe down through the room · Tap a work to look closer</span></p>
+  </div>
+  <div class="vr__track">
+    <div class="vr__stage">
+      <div class="vr__wall">
+        <ol class="vr__works">{items}</ol>
+        <div class="vr__floor"></div>
+      </div>
+      <div class="vr__progress" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+  <div class="vr__end">
+    <p class="label">End of the room</p>
+    <p class="display">Interested in a piece?</p>
+    <p><a class="btn" href="{L.href('contact')}">Get in touch</a> <a class="text-link" href="{L.href('work')}">Browse all work</a></p>
+  </div>
+</section>'''
+    return layout(L, title=f"{r['title']} — Viewing Room", description=r["intro"], body=body, section="viewing-room",
+                  canonical=abs_url("viewing-room/" + r["slug"]), scripts=["js/viewing-room.js"], body_class="page-vr")
+
+
+def page_process_index(L):
+    body = f'''<section class="page-head">
+  <p class="label">Process</p>
+  <h1 class="page-title">How the prints are made.</h1>
+  <p class="page-lede">Both kinds of print start as a slab of material and a lot of patience. Follow each one from the blank plate or block to the finished sheet.</p>
+</section>
+<ul class="process-cards process-cards--page">
+  <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-07', '(min-width: 900px) 45vw, 92vw', alt='A mezzotint plate with the figure scraped out of the dark ground')}<span class="process-cards__name">Mezzotint</span><span class="process-cards__meta">{esc(P['mezzotint']['intro'])}</span></a></li>
+  <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-05', '(min-width: 900px) 45vw, 92vw', alt='A carved woodblock portrait with gouges and wood shavings')}<span class="process-cards__name">Woodblock</span><span class="process-cards__meta">{esc(P['woodblock']['intro'])}</span></a></li>
+</ul>'''
+    return layout(L, title="Process", description="How Luke Vehorn makes mezzotints and woodblock prints, step by step.", body=body, section="process", canonical=abs_url("process"))
+
+
+def page_process(L, key):
+    pr = P[key]
+    n = len(pr["steps"])
+    stage = "".join(proc_img(L, s["img"], "(min-width: 1000px) 55vw, 92vw", cls="stage-img" + (" is-active" if i == 0 else ""), loading="eager" if i < 2 else "lazy", alt=s["title"]) for i, s in enumerate(pr["steps"]))
+    steps = ""
+    for i, s in enumerate(pr["steps"]):
+        steps += f'''<li class="step" data-step="{i}">
+  <div class="step__img">{proc_img(L, s['img'], '92vw', alt=s['title'])}</div>
+  <p class="step__n"><span>{i + 1:02d}</span> / {n:02d}</p>
+  <h2 class="step__title">{esc(s['title'])}</h2>
+  <p>{esc(s['text'])}</p>
+</li>'''
+    other = "woodblock" if key == "mezzotint" else "mezzotint"
+    medium = "intaglio" if key == "mezzotint" else "woodblock"
+    final = ""
+    if pr.get("finalSlug"):
+        fw = BY_SLUG[pr["finalSlug"]]
+        final = f'<a class="btn" href="{L.href(work_path(fw))}">See {esc(fw["title"])}</a> '
+    body = f'''<section class="page-head">
+  {crumbs(L, [("process", "Process"), (None, pr["short"])])}
+  <h1 class="page-title">{esc(pr['title'])}</h1>
+  <p class="page-lede">{esc(pr['intro'])}</p>
+</section>
+<section class="process" data-process>
+  <div class="process__stage" aria-hidden="true">
+    <div class="process__frame">{stage}</div>
+    <div class="process__rail"><span></span></div>
+  </div>
+  <ol class="process__steps">{steps}</ol>
+</section>
+<section class="band band--wall process-end">
+  <p class="label">Finished</p>
+  <p class="display">See the {MEDIA[medium]['plural'].lower()}.</p>
+  <p>{final}<a class="btn" href="{L.href('work/' + medium)}">All {MEDIA[medium]['plural'].lower()}</a> <a class="text-link" href="{L.href('process/' + other)}">How a {P[other]['short'].lower()} is made</a></p>
+</section>'''
+    ld = {"@context": "https://schema.org", "@type": "HowTo", "name": pr["title"], "description": pr["intro"],
+          "step": [{"@type": "HowToStep", "position": i + 1, "name": s["title"], "text": s["text"],
+                    "image": abs_url(f"assets/img/process/{s['img']}-{IMG['process'][s['img']]['widths'][-1]}.webp")} for i, s in enumerate(pr["steps"])]}
+    return layout(L, title=pr["title"], description=pr["intro"], body=body, section="process", canonical=abs_url("process/" + key),
+                  jsonld=[ld], scripts=["js/process.js"], body_class="page-process")
+
+
+def bio_paragraphs():
+    md = (ROOT / "data/bio.md").read_text()
+    full = md.split("## Full bio", 1)[1].split("## Short version", 1)[0].strip()
+    return [p.strip() for p in full.split("\n\n") if p.strip()]
+
+
+def page_about(L):
+    paras = bio_paragraphs()
+    out = []
+    for p in paras:
+        t = esc(p)
+        t = t.replace("Heron &amp; Heir", f'<a class="text-link" href="{SITE["heron"]}" rel="noopener" target="_blank">Heron &amp; Heir</a>')
+        out.append(f"<p>{t}</p>")
+    body = f'''<section class="about">
+  <div class="about__head">
+    <p class="label">About</p>
+    <h1 class="page-title">Luke Vehorn</h1>
+    <p class="page-lede">Painter and woodblock printmaker. Charleston, South Carolina.</p>
+  </div>
+  <figure class="about__img">{studio_img(L, "(min-width: 1000px) 50vw, 100vw", loading="eager")}<figcaption>The print studio.</figcaption></figure>
+  <div class="about__body prose">
+    {''.join(out)}
+    <p class="about__links"><a class="btn" href="{L.href('cv')}">CV</a> <a class="text-link" href="{L.href('commissions')}">Commissions</a> <a class="text-link" href="{L.href('contact')}">Contact</a></p>
+  </div>
+</section>'''
+    return layout(L, title="About", description=bio_short(), body=body, section="about", canonical=abs_url("about"), jsonld=[person_ld()])
+
+
+def bio_short():
+    md = (ROOT / "data/bio.md").read_text()
+    return md.split("## Short version", 1)[1].strip().split("\n\n")[0].strip()
+
+
+def page_cv(L):
+    body = f'''<section class="cv">
+  <div class="page-head">
+    {crumbs(L, [("about", "About"), (None, "CV")])}
+    <h1 class="page-title">CV</h1>
+  </div>
+  <div class="cv__grid">
+    <section><h2 class="label">Education</h2><ul class="cv-list">
+      <li><span class="cv-list__year">2002</span><span>BA, Studio Art, College of Charleston, Charleston, SC</span></li>
+      <li><span class="cv-list__year"></span><span>Queen's College, South Africa</span></li>
+    </ul></section>
+    <section><h2 class="label">Selected exhibitions</h2><ul class="cv-list">
+      <li><span class="cv-list__year"></span><span>Halsey Institute of Contemporary Art, Charleston, SC</span></li>
+      <li><span class="cv-list__year"></span><span>Redux Contemporary Art Center, Charleston, SC</span></li>
+      <li><span class="cv-list__year"></span><span>Exhibited work in South Africa through the mid-to-late 2000s</span></li>
+    </ul></section>
+    <section><h2 class="label">Awards</h2><ul class="cv-list">
+      <li><span class="cv-list__year">2006</span><span>President's Choice Award, Halsey Institute of Contemporary Art</span></li>
+    </ul></section>
+    <section><h2 class="label">Teaching and studio</h2><ul class="cv-list">
+      <li><span class="cv-list__year"></span><span>Founding member, Redux Contemporary Art Center, Charleston, SC</span></li>
+      <li><span class="cv-list__year"></span><span>Studio artist and printmaking instructor, Redux Contemporary Art Center</span></li>
+    </ul></section>
+    <section><h2 class="label">Also</h2><ul class="cv-list">
+      <li><span class="cv-list__year"></span><span>Founder and painter, <a class="text-link" href="{SITE['heron']}" rel="noopener" target="_blank">Heron &amp; Heir</a></span></li>
+    </ul></section>
+  </div>
+</section>'''
+    return layout(L, title="CV", description="CV for Luke Vehorn: education, exhibitions and awards.", body=body, section="about", canonical=abs_url("cv"))
+
+
+def page_commissions(L):
+    steps = [
+        ("Start a conversation", "Tell Luke who the portrait is of, what it is for, and whether you are picturing a painting, a woodblock print or a mezzotint."),
+        ("References", "Together you settle on the photographs or sitting the portrait will be made from."),
+        ("Size, medium and quote", "Price depends on size and medium. You agree on both, and on timing, before work begins."),
+        ("In the studio", "The portrait is made by hand, start to finish."),
+        ("Delivery", "The finished piece is delivered or shipped to you."),
+    ]
+    lis = "".join(f'<li><span class="step__n"><span>{i:02d}</span></span><h3>{esc(t)}</h3><p>{esc(d)}</p></li>' for i, (t, d) in enumerate(steps, 1))
+    examples = "".join(work_card(L, BY_SLUG[s], "(min-width: 900px) 22vw, 45vw") for s in ["time-nor-tide", "julie", "dow", "king-benedict"])
+    body = f'''<section class="page-head">
+  <p class="label">Commissions</p>
+  <h1 class="page-title">Portrait commissions.</h1>
+  <p class="page-lede">Luke takes a small number of portrait commissions in oil, woodblock and mezzotint: people, families and the faces that matter to you.</p>
+  <p><a class="btn" href="{L.href('contact', '?type=commission')}">Ask about a commission</a></p>
+</section>
+<section class="section">
+  <ol class="commission-steps">{lis}</ol>
+</section>
+<section class="section" aria-labelledby="ex-title">
+  <div class="section__head"><h2 id="ex-title" class="display">Portraits from the studio</h2><a class="text-link" href="{L.href('work')}">All work</a></div>
+  <ul class="tiles">{examples}</ul>
+</section>
+<section class="band band--wall heron">
+  <p class="label">Looking for something different?</p>
+  <p class="display">Still-life portraits of the objects that stand for someone.</p>
+  <p>Luke also paints commissioned still lifes through Heron &amp; Heir, his studio for portraits of the things that stand for the men in his clients' lives.</p>
+  <a class="text-link" href="{SITE['heron']}" rel="noopener" target="_blank">Visit Heron &amp; Heir</a>
+</section>'''
+    return layout(L, title="Commissions", description="Commission a portrait from Luke Vehorn in oil, woodblock or mezzotint.", body=body, canonical=abs_url("commissions"))
+
+
+def page_contact(L):
+    key = SITE["web3forms_key"]
+    options = "".join(f'<option value="{v}">{t}</option>' for v, t in [("artwork", "An artwork"), ("print", "Buying a print"), ("commission", "A commission"), ("press", "Press or exhibitions"), ("other", "Something else")])
+    work_opts = '<option value="">—</option>' + "".join(f'<option value="{w["slug"]}"{" data-edition=\"1\"" if w.get("edition") else ""}>{esc(w["title"])} ({MEDIA[w["medium"]]["name"]})</option>' for w in WORKS)
+    off = "" if key else f'<p class="form-off">The contact form switches on once the studio email is set up. Until then, the quickest way to reach Luke is a message on <a class="text-link" href="{SITE["instagram"]}" rel="me noopener" target="_blank">Instagram</a>.</p>'
+    body = f'''<section class="contact">
+  <div class="contact__head">
+    <p class="label">Contact</p>
+    <h1 class="page-title">Get in touch.</h1>
+    <p class="page-lede">Questions about a piece, prints, commissions, press or shows.</p>
+    <p>Or find the studio on <a class="text-link" href="{SITE['instagram']}" rel="me noopener" target="_blank">Instagram {SITE['instagram_handle']}</a>.</p>
+  </div>
+  <form class="contact-form" action="https://api.web3forms.com/submit" method="POST"{'' if key else ' data-off="true"'}>
+    {off}
+    <input type="hidden" name="access_key" value="{esc(key)}">
+    <input type="hidden" name="subject" value="New inquiry — lukevehorn.com">
+    <input type="hidden" name="from_name" value="lukevehorn.com">
+    <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off">
+    <div class="field"><label for="c-name">Name</label><input id="c-name" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="c-type">About</label><select id="c-type" name="inquiry">{options}</select></div>
+    <div class="field"><label for="c-work">Artwork <span class="optional">(optional)</span></label><select id="c-work" name="artwork">{work_opts}</select></div>
+    <div class="field field--wide"><label for="c-msg">Message</label><textarea id="c-msg" name="message" rows="6" required></textarea></div>
+    <div class="field field--wide"><button class="btn" type="submit">Send message</button><p class="form-status" role="status"></p></div>
+  </form>
+</section>'''
+    return layout(L, title="Contact", description="Contact Luke Vehorn about artwork, prints, commissions or press.", body=body, section="contact", canonical=abs_url("contact"))
+
+
+def page_404(L):
+    body = f'''<section class="page-head notfound">
+  <p class="label">Not found</p>
+  <h1 class="page-title">That page isn't hanging here.</h1>
+  <p class="page-lede">It may have moved when the site was rebuilt.</p>
+  <p><a class="btn" href="{L.href('work')}">View the work</a> <a class="text-link" href="{L.href('')}">Home</a></p>
+</section>'''
+    return layout(L, title="Not found", description="Page not found.", body=body, canonical=abs_url(""), hide_intro=True)
+
+
+def llms_txt():
+    lines = ["# Luke Vehorn", "", f"> {bio_short()}", "",
+             "Luke Vehorn's portfolio site: paintings, woodblock prints and mezzotints (intaglio), with an online viewing room and step-by-step process pages. Prices are shown only for print editions; other works are by inquiry.", "",
+             "## Pages", f"- [Work]({abs_url('work')}): all work by medium",
+             *[f"- [{MEDIA[k]['plural']}]({abs_url('work/' + k)}): {MEDIA[k]['blurb']}" for k in MEDIA_ORDER],
+             f"- [Viewing Room]({abs_url('viewing-room')}): shows and new work at true scale",
+             f"- [Process: Mezzotint]({abs_url('process/mezzotint')})", f"- [Process: Woodblock]({abs_url('process/woodblock')})",
+             f"- [About]({abs_url('about')})", f"- [CV]({abs_url('cv')})", f"- [Commissions]({abs_url('commissions')})", f"- [Contact]({abs_url('contact')})", "",
+             "## Current edition"]
+    for w in WORKS:
+        if w.get("edition"):
+            e = w["edition"]
+            lines.append(f"- [{w['title']}]({abs_url(work_path(w))}): {w['technique']}, {size_short(w)}, edition of {e['size']}, ${e['price']}")
+    lines += ["", "## Elsewhere", f"- Instagram: {SITE['instagram']}", f"- Heron & Heir (Luke's commissioned still-life studio): {SITE['heron']}", ""]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- main
+def build(out, mode):
+    pages = {"index": page_home, "work": page_work_index, "viewing-room": page_vr_index, "process": page_process_index,
+             "about": page_about, "cv": page_cv, "commissions": page_commissions, "contact": page_contact, "404": page_404}
+    written = []
+
+    def emit(path, fn, *args):
+        L = Linker(mode, path)
+        dest = out / (path + ".html")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(fn(L, *args))
+        written.append(path)
+
+    for path, fn in pages.items():
+        emit(path, fn)
+    for k in MEDIA_ORDER:
+        emit("work/" + k, page_medium, k)
+    for w in WORKS:
+        emit(work_path(w), page_artwork, w)
+    for r in D["viewingRooms"]:
+        emit("viewing-room/" + r["slug"], page_vr, r)
+    for k in P:
+        emit("process/" + k, page_process, k)
+    (out / "llms.txt").write_text(llms_txt())
+    return written
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", help="write a relative-link copy (with assets) to this folder")
+    a = ap.parse_args()
+    if a.preview:
+        out = Path(a.preview)
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        for d in ("assets", "css", "js"):
+            shutil.copytree(ROOT / d, out / d)
+        n = build(out, "file")
+    else:
+        # remove previously generated pages, then rebuild
+        for p in ["work", "viewing-room", "process"]:
+            shutil.rmtree(ROOT / p, ignore_errors=True)
+        n = build(ROOT, "clean")
+    print(f"{len(n)} pages")
+
+
+if __name__ == "__main__":
+    main()

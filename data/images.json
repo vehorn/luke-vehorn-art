@@ -1,0 +1,519 @@
+{
+ "work": {
+  "i-know-what-i-know": {
+   "widths": [
+    480,
+    958
+   ],
+   "w": 958,
+   "h": 1220,
+   "jpg": "luke-vehorn-i-know-what-i-know.jpg"
+  },
+  "bill": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 984,
+   "h": 1480,
+   "jpg": "luke-vehorn-bill.jpg"
+  },
+  "diamonds-on-the-soles-of-her-shoes": {
+   "widths": [
+    480,
+    899
+   ],
+   "w": 899,
+   "h": 1220,
+   "jpg": "luke-vehorn-diamonds-on-the-soles-of-her-shoes.jpg"
+  },
+  "gumboots": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1637,
+   "h": 1220,
+   "jpg": "luke-vehorn-gumboots.jpg"
+  },
+  "humor-nelson-mandela": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1049,
+   "h": 680,
+   "jpg": "luke-vehorn-humor-nelson-mandela.jpg"
+  },
+  "tide": {
+   "widths": [
+    480,
+    733
+   ],
+   "w": 733,
+   "h": 960,
+   "jpg": "luke-vehorn-tide.jpg"
+  },
+  "time-nor-tide": {
+   "widths": [
+    480
+   ],
+   "w": 574,
+   "h": 720,
+   "jpg": "luke-vehorn-time-nor-tide.jpg"
+  },
+  "i-aint-mad-at-cha": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 983,
+   "h": 720,
+   "jpg": "luke-vehorn-i-aint-mad-at-cha.jpg"
+  },
+  "im-just-a-girl": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 991,
+   "h": 720,
+   "jpg": "luke-vehorn-im-just-a-girl.jpg"
+  },
+  "king-benedict": {
+   "widths": [
+    480
+   ],
+   "w": 524,
+   "h": 720,
+   "jpg": "luke-vehorn-king-benedict.jpg"
+  },
+  "michelle": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 960,
+   "h": 650,
+   "jpg": "luke-vehorn-michelle.jpg"
+  },
+  "this-time-last-year": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1000,
+   "h": 2080,
+   "jpg": "luke-vehorn-this-time-last-year.jpg"
+  },
+  "untitled": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 960,
+   "h": 769,
+   "jpg": "luke-vehorn-untitled.jpg"
+  },
+  "boetie-and-bon": {
+   "widths": [
+    480,
+    960,
+    1248
+   ],
+   "w": 1248,
+   "h": 2508,
+   "jpg": "luke-vehorn-boetie-and-bon.jpg"
+  },
+  "mr-murray": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 984,
+   "h": 1275,
+   "jpg": "luke-vehorn-mr-murray.jpg"
+  },
+  "julie": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 984,
+   "h": 1243,
+   "jpg": "luke-vehorn-julie.jpg"
+  },
+  "laura": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1543,
+   "h": 1220,
+   "jpg": "luke-vehorn-laura.jpg"
+  },
+  "a-belle": {
+   "widths": [
+    480,
+    960,
+    1281
+   ],
+   "w": 1281,
+   "h": 1446,
+   "jpg": "luke-vehorn-a-belle.jpg"
+  },
+  "massi": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1728,
+   "h": 1372,
+   "jpg": "luke-vehorn-massi.jpg"
+  },
+  "pressing-buttons": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 2064,
+   "h": 903,
+   "jpg": "luke-vehorn-pressing-buttons.jpg"
+  },
+  "pedal": {
+   "widths": [
+    480,
+    960,
+    1195
+   ],
+   "w": 1195,
+   "h": 1624,
+   "jpg": "luke-vehorn-pedal.jpg"
+  },
+  "with-grace": {
+   "widths": [
+    480,
+    720
+   ],
+   "w": 720,
+   "h": 1139,
+   "jpg": "luke-vehorn-with-grace.jpg"
+  },
+  "hot-under-the-collar": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 2076,
+   "h": 2616,
+   "jpg": "luke-vehorn-hot-under-the-collar.jpg"
+  },
+  "peeling-back-the-layers": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 3255,
+   "h": 1497,
+   "jpg": "luke-vehorn-peeling-back-the-layers.jpg"
+  },
+  "fabric-snipper": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1072,
+   "h": 1900,
+   "jpg": "luke-vehorn-fabric-snipper.jpg"
+  },
+  "dow": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1464,
+   "h": 1980,
+   "jpg": "luke-vehorn-dow.jpg"
+  },
+  "splendid": {
+   "widths": [
+    480,
+    834
+   ],
+   "w": 834,
+   "h": 1080,
+   "jpg": "luke-vehorn-splendid.jpg"
+  },
+  "the-spencers": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1080,
+   "h": 840,
+   "jpg": "luke-vehorn-the-spencers.jpg"
+  },
+  "bourbon-and-ginger": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1080,
+   "h": 813,
+   "jpg": "luke-vehorn-bourbon-and-ginger.jpg"
+  },
+  "blc": {
+   "widths": [
+    480,
+    960
+   ],
+   "w": 1080,
+   "h": 522,
+   "jpg": "luke-vehorn-blc.jpg"
+  },
+  "damn-you": {
+   "widths": [
+    480
+   ],
+   "w": 542,
+   "h": 1080,
+   "jpg": "luke-vehorn-damn-you.jpg"
+  },
+  "mallory": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1608,
+   "h": 2538,
+   "jpg": "luke-vehorn-mallory.jpg"
+  },
+  "mallory-ii": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1564,
+   "h": 1966,
+   "jpg": "luke-vehorn-mallory-ii.jpg"
+  },
+  "substitute-printmaker": {
+   "widths": [
+    374
+   ],
+   "w": 374,
+   "h": 604,
+   "jpg": "luke-vehorn-substitute-printmaker.jpg"
+  },
+  "self-portrait": {
+   "widths": [
+    480,
+    960,
+    1400
+   ],
+   "w": 1499,
+   "h": 1868,
+   "jpg": "luke-vehorn-self-portrait.jpg"
+  }
+ },
+ "process": {
+  "mezzotint-01": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-02": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-03": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-04": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-05": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-06": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-07": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 2576,
+   "h": 1932,
+   "jpg": null
+  },
+  "mezzotint-08": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 1932,
+   "h": 2576,
+   "jpg": null
+  },
+  "mezzotint-09": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 1932,
+   "h": 2576,
+   "jpg": null
+  },
+  "mezzotint-10": {
+   "widths": [
+    700,
+    1400
+   ],
+   "w": 1932,
+   "h": 2576,
+   "jpg": null
+  },
+  "mezzotint-11": {
+   "widths": [
+    700
+   ],
+   "w": 720,
+   "h": 1139,
+   "jpg": null
+  },
+  "woodblock-01": {
+   "widths": [
+    255
+   ],
+   "w": 255,
+   "h": 343,
+   "jpg": null
+  },
+  "woodblock-02": {
+   "widths": [
+    459
+   ],
+   "w": 459,
+   "h": 342,
+   "jpg": null
+  },
+  "woodblock-03": {
+   "widths": [
+    460
+   ],
+   "w": 460,
+   "h": 344,
+   "jpg": null
+  },
+  "woodblock-04": {
+   "widths": [
+    458
+   ],
+   "w": 458,
+   "h": 343,
+   "jpg": null
+  },
+  "woodblock-05": {
+   "widths": [
+    460
+   ],
+   "w": 460,
+   "h": 344,
+   "jpg": null
+  },
+  "woodblock-06": {
+   "widths": [
+    458
+   ],
+   "w": 458,
+   "h": 343,
+   "jpg": null
+  },
+  "woodblock-07": {
+   "widths": [
+    460
+   ],
+   "w": 460,
+   "h": 343,
+   "jpg": null
+  },
+  "woodblock-08": {
+   "widths": [
+    459
+   ],
+   "w": 459,
+   "h": 342,
+   "jpg": null
+  },
+  "woodblock-09": {
+   "widths": [
+    459
+   ],
+   "w": 459,
+   "h": 343,
+   "jpg": null
+  },
+  "woodblock-10": {
+   "widths": [
+    256
+   ],
+   "w": 256,
+   "h": 344,
+   "jpg": null
+  }
+ },
+ "studio": {
+  "press": {
+   "widths": [
+    960,
+    1600
+   ],
+   "w": 2576,
+   "h": 1717,
+   "jpg": "luke-vehorn-studio-press.jpg"
+  }
+ }
+}

@@ -1,0 +1,170 @@
+/* Luke Vehorn — shared site behaviour. No dependencies. */
+(() => {
+  const root = document.documentElement;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  /* ---------- intro: the signature is written, then a little paint runs ---------- */
+  function intro() {
+    if (!root.classList.contains('has-intro')) return;
+    const el = $('.intro');
+    if (!el || !el.animate) { root.classList.remove('has-intro'); return; }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { sessionStorage.setItem('lv-intro', '1'); } catch (e) {}
+      el.classList.add('is-leaving');
+      setTimeout(() => { root.classList.remove('has-intro'); el.remove(); }, 720);
+    };
+    try {
+      const pens = $$('.pen', el);
+      const lens = pens.map(p => p.getTotalLength());
+      const total = lens.reduce((a, b) => a + b, 0);
+      const writeMs = 1850;
+      let t = 150;
+      pens.forEach((p, i) => {
+        const L = lens[i] + 1;
+        p.style.strokeDasharray = L;
+        p.style.strokeDashoffset = L;
+        const d = Math.max(60, writeMs * L / total);
+        p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }],
+          { duration: d, delay: t, easing: 'cubic-bezier(.4,.1,.6,.95)', fill: 'forwards' });
+        t += d * 0.9;
+      });
+      const dripAt = t - 180;
+      const offsets = [0, 260, 90, 420];
+      let end = t;
+      $$('.drip', el).forEach((g, i) => {
+        const stem = $('path', g), bead = $('circle', g);
+        const L = +g.dataset.len;
+        const delay = dripAt + (offsets[i] || 0);
+        const dur = 900 + L * 16;
+        const ease = 'cubic-bezier(.22,.65,.3,1)';
+        [stem, bead].forEach(n => { n.style.transformBox = 'fill-box'; });
+        stem.style.transformOrigin = 'top';
+        bead.style.transformOrigin = 'center';
+        stem.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: dur, delay, easing: ease, fill: 'both' });
+        bead.animate([
+          { transform: `translateY(${-L}px) scale(.4)`, opacity: 0 },
+          { transform: `translateY(${-L * 0.8}px) scale(.9)`, opacity: 1, offset: .15 },
+          { transform: 'translateY(0) scale(1)', opacity: 1 }
+        ], { duration: dur, delay, easing: ease, fill: 'both' });
+        end = Math.max(end, delay + dur);
+      });
+      setTimeout(finish, end + 380);
+    } catch (e) { finish(); }
+    el.addEventListener('click', finish);
+    ['keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, finish, { once: true, passive: true }));
+    setTimeout(finish, 6000);
+  }
+
+  /* ---------- header ---------- */
+  function header() {
+    const h = $('.site-header');
+    const onScroll = () => h.classList.toggle('is-scrolled', scrollY > 8);
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    const btn = $('.menu-toggle'), nav = $('#site-nav');
+    const set = open => {
+      btn.setAttribute('aria-expanded', open);
+      nav.classList.toggle('is-open', open);
+      root.classList.toggle('nav-open', open);
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+    $$('a', nav).forEach(a => a.addEventListener('click', () => set(false)));
+  }
+
+  /* ---------- subject filters on work pages ---------- */
+  function filters() {
+    const bar = $('.filters'), list = $('[data-filterable]');
+    if (!bar || !list) return;
+    const tiles = $$('.tile', list), empty = $('.tiles-empty');
+    const apply = f => {
+      let shown = 0;
+      tiles.forEach(t => { const on = f === 'all' || t.dataset.subject === f; t.hidden = !on; shown += on; });
+      $$('button', bar).forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === f));
+      if (empty) empty.hidden = shown > 0;
+    };
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      apply(b.dataset.filter);
+      history.replaceState(null, '', b.dataset.filter === 'all' ? location.pathname : '#' + b.dataset.filter);
+    });
+    const h = location.hash.slice(1);
+    if (h === 'portrait' || h === 'figure') apply(h);
+  }
+
+  /* ---------- lightbox ---------- */
+  function lightbox() {
+    const dlg = $('.lightbox');
+    if (!dlg || !dlg.showModal) return;
+    const img = $('img', dlg), cap = $('figcaption', dlg);
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-zoom]'); if (!t) return;
+      e.preventDefault();
+      img.src = t.dataset.zoom;
+      img.alt = t.dataset.caption || '';
+      cap.textContent = t.dataset.caption || '';
+      dlg.showModal();
+    });
+    $('.lightbox__close', dlg).addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.tagName === 'FIGURE') dlg.close(); });
+    dlg.addEventListener('close', () => { img.removeAttribute('src'); });
+  }
+
+  /* ---------- share ---------- */
+  function share() {
+    $$('[data-popup]').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      window.open(a.href, 'share', 'width=760,height=640,noopener');
+    }));
+    const status = $('.share__status');
+    const say = m => { if (status) { status.textContent = m; setTimeout(() => (status.textContent = ''), 2400); } };
+    $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); say('Link copied'); }
+      catch (e) { say(b.dataset.copy); }
+    }));
+    if (navigator.share) $$('[data-share]').forEach(b => {
+      b.hidden = false;
+      b.addEventListener('click', () => navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {}));
+    });
+  }
+
+  /* ---------- forms (Web3Forms) ---------- */
+  function forms() {
+    $$('form.signup, form.contact-form').forEach(form => {
+      const status = $('.form-status', form);
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (form.dataset.off) { status.textContent = 'This form is not switched on yet.'; return; }
+        status.className = 'form-status'; status.textContent = 'Sending…';
+        const btn = $('button[type=submit]', form); btn.disabled = true;
+        try {
+          const data = Object.fromEntries(new FormData(form));
+          const res = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+          const json = await res.json();
+          if (!json.success) throw new Error(json.message);
+          form.reset();
+          status.classList.add('is-ok');
+          status.textContent = form.classList.contains('signup') ? 'Thank you. You are on the list.' : 'Thank you. Your message is on its way to Luke.';
+        } catch (err) {
+          status.classList.add('is-err');
+          status.textContent = 'Something went wrong. Please try again, or message the studio on Instagram.';
+        } finally { btn.disabled = false; }
+      });
+    });
+    const form = $('.contact-form'); if (!form) return;
+    const q = new URLSearchParams(location.search);
+    const work = q.get('work'), type = q.get('type');
+    if (work && $('#c-work option[value="' + CSS.escape(work) + '"]')) {
+      $('#c-work').value = work;
+      $('#c-type').value = $('#c-work').selectedOptions[0].dataset.edition ? 'print' : 'artwork';
+    }
+    if (type && $('#c-type option[value="' + CSS.escape(type) + '"]')) $('#c-type').value = type;
+  }
+
+  // site.js is loaded with defer, so the page is already parsed here.
+  intro(); header(); filters(); lightbox(); share(); forms();
+})();

@@ -1,0 +1,56 @@
+{
+  "_notes": "Single source of truth for every artwork on the site. Sizes are height x width in inches (null = unknown). subject: portrait | figure | other. Titles, sizes and mediums come from the previous lukevehorn.com; works marked titleConfirmed:false still need a title from Luke. Dates are intentionally omitted.",
+  "media": {
+    "painting": { "name": "Painting", "plural": "Paintings", "blurb": "Oil on canvas, panel and paper. Portraits and figures built from loose, layered strokes." },
+    "woodblock": { "name": "Woodblock", "plural": "Woodblock Prints", "blurb": "Relief prints cut by hand into wood, inked and printed one sheet at a time." },
+    "intaglio": { "name": "Intaglio", "plural": "Mezzotints", "blurb": "Mezzotints on copper. Every plate is rocked by hand, then scraped from dark into light." }
+  },
+  "works": [
+    { "slug": "i-know-what-i-know", "title": "I Know What I Know", "medium": "painting", "technique": "Oil on canvas", "h": 60, "w": 48, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Lutho.jpg" },
+    { "slug": "bill", "title": "Bill", "medium": "painting", "technique": "Oil on canvas", "h": 36, "w": 24, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Bill_Murray.jpg" },
+    { "slug": "diamonds-on-the-soles-of-her-shoes", "title": "Diamonds on the Soles of Her Shoes", "medium": "painting", "technique": "Oil on canvas", "h": 48, "w": 36, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Diamonds_on_the_Soles_of_Her_Shoes.jpg" },
+    { "slug": "gumboots", "title": "Gumboots", "medium": "painting", "technique": "Oil on canvas", "h": 36, "w": 48, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Gumboots.jpg" },
+    { "slug": "humor-nelson-mandela", "title": "Humor (Nelson Mandela)", "medium": "painting", "technique": "Oil on canvas", "h": 24, "w": 36, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Nelson_Mandela.jpg", "trim": [118, 75, 115, 75] },
+    { "slug": "tide", "title": "Tide", "medium": "painting", "technique": "Oil on panel", "h": 72, "w": 60, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Tide.jpg" },
+    { "slug": "time-nor-tide", "title": "Time Nor Tide", "medium": "painting", "technique": "Oil on canvas", "h": 50, "w": 40, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Tide_Conacher.jpg" },
+    { "slug": "i-aint-mad-at-cha", "title": "I Ain't Mad at Cha", "medium": "painting", "technique": "Oil on canvas", "h": 36, "w": 48, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_I_Aint_Mad_At_Cha.jpg" },
+    { "slug": "im-just-a-girl", "title": "I'm Just a Girl", "medium": "painting", "technique": "Oil on canvas", "h": 36, "w": 48, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_I'm_Just_A_Girl.jpg" },
+    { "slug": "king-benedict", "title": "King Benedict", "medium": "painting", "technique": "Oil on paper", "h": 36, "w": 24, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Sally_King_Benedict.jpg" },
+    { "slug": "michelle", "title": "Michelle", "titleConfirmed": false, "medium": "painting", "technique": "Oil", "h": null, "w": null, "subject": "portrait", "src": "LV Painting/Luke_Vehorn_Painting_Michelle_Vehorn.jpg" },
+    { "slug": "this-time-last-year", "title": "This Time Last Year", "medium": "painting", "technique": "Oil and spray paint on canvas", "h": 48, "w": 24, "subject": "figure", "src": "LV Painting/Luke_Vehorn_Painting_This_Time_Last_Year.jpg" },
+    { "slug": "untitled", "title": "Untitled", "titleConfirmed": false, "medium": "painting", "technique": "Oil", "h": null, "w": null, "subject": "figure", "src": "LV Painting/Luke_Vehorn_Painting_Untitled.jpeg" },
+    { "slug": "boetie-and-bon", "title": "Boetie and Bon", "medium": "painting", "technique": "Oil on canvas", "h": 20, "w": 10, "subject": "figure", "src": "LV Painting/Luke_Vehorn_Painting_ Teunis_Bon.jpg" },
+
+    { "slug": "mr-murray", "title": "Mr Murray", "medium": "woodblock", "technique": "Woodblock print", "h": 14, "w": 11, "subject": "portrait", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Bill_Murray.jpg", "edition": { "size": 25, "available": 25, "price": 200 } },
+    { "slug": "julie", "title": "Julie", "medium": "woodblock", "technique": "Woodblock print", "h": 14, "w": 11, "subject": "portrait", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Julie.jpg" },
+    { "slug": "laura", "title": "Laura", "medium": "woodblock", "technique": "Woodblock print", "h": 11, "w": 14, "subject": "portrait", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Laura.jpg" },
+    { "slug": "a-belle", "title": "A Belle", "medium": "woodblock", "technique": "Woodcut with fabric collage", "h": 10, "w": 8, "subject": "portrait", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Annabelle.jpg" },
+    { "slug": "massi", "title": "Massi", "medium": "woodblock", "technique": "Reduction woodcut", "h": 11, "w": 14, "subject": "portrait", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Massi.jpg" },
+    { "slug": "pressing-buttons", "title": "Pressing Buttons", "medium": "woodblock", "technique": "Reduction woodcut", "h": 12, "w": 27, "subject": "figure", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_Pressing_Buttons.jpg" },
+    { "slug": "pedal", "title": "Pedal", "medium": "woodblock", "technique": "Woodblock print", "h": 10, "w": 7.5, "subject": "other", "src": "LV Woodcut/Luke_Vehorn_Woodblock_Print_ Bryans_Bike.jpg" },
+
+    { "slug": "with-grace", "title": "With Grace", "medium": "intaglio", "technique": "Mezzotint", "h": 5, "w": 3, "subject": "figure", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Caroline_Grace.jpg" },
+    { "slug": "hot-under-the-collar", "title": "Hot under the collar", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Katie_G.jpg" },
+    { "slug": "peeling-back-the-layers", "title": "Peeling back the layers", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "figure", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Lesley_Wamsley.jpg" },
+    { "slug": "fabric-snipper", "title": "Fabric Snipper", "medium": "intaglio", "technique": "Mezzotint", "h": 8, "w": 5, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Karin_Olah.jpg" },
+    { "slug": "dow", "title": "DOW", "medium": "intaglio", "technique": "Mezzotint", "h": 11, "w": 8, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Ronnie_Vehorn.jpg" },
+    { "slug": "splendid", "title": "Splendid", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Karen_Ann_Myers.jpg" },
+    { "slug": "the-spencers", "title": "The Spencers", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Lauren_Arron_Spencer.jpg" },
+    { "slug": "bourbon-and-ginger", "title": "Bourbon and Ginger", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Joey_Jill.jpg" },
+    { "slug": "blc", "title": "BLC", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Elizabeth.jpg" },
+    { "slug": "damn-you", "title": "Damn You", "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Kyle_Legette.jpg" },
+    { "slug": "mallory", "title": "Mallory", "titleConfirmed": false, "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory.jpg" },
+    { "slug": "mallory-ii", "title": "Mallory II", "titleConfirmed": false, "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory_1.jpg" },
+    { "slug": "substitute-printmaker", "title": "Substitute Printmaker, Luke Vehorn", "medium": "intaglio", "technique": "Mezzotint", "h": 5, "w": 3, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Self_Portrait.jpg" },
+    { "slug": "self-portrait", "title": "Self Portrait", "medium": "intaglio", "technique": "Mezzotint", "h": 4, "w": 4, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Self_Portrait_2.jpg" }
+  ],
+  "viewingRooms": [
+    {
+      "slug": "selected-works",
+      "title": "Selected Works",
+      "kicker": "Viewing Room",
+      "intro": "Paintings, woodblock prints and mezzotints hung together at their true relative size, from six-foot panels to plates that fit in your hand.",
+      "works": ["tide", "gumboots", "bill", "mr-murray", "julie", "laura", "pressing-buttons", "with-grace", "fabric-snipper", "dow", "i-know-what-i-know", "humor-nelson-mandela", "this-time-last-year"]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "mezzotint": {
+    "title": "Making a Mezzotint",
+    "short": "Mezzotint",
+    "intro": "Mezzotint is printmaking in reverse. The copper plate is roughened until it would print solid black, and the image is made by smoothing light back into it. It is slow, quiet work, and the reason the prints have their soft, velvety dark.",
+    "finalSlug": "with-grace",
+    "steps": [
+      { "img": "mezzotint-01", "title": "The plate and the tools", "text": "A polished copper plate, a steel rule, a marker for the plate border, and the rocker: a curved, serrated blade that does most of the work." },
+      { "img": "mezzotint-02", "title": "First passes of the rocker", "text": "The rocker is walked across the copper, its teeth leaving rows of tiny pits. Each pass raises a little burr of metal that will hold ink." },
+      { "img": "mezzotint-03", "title": "Rocking the plate", "text": "Row after row, in direction after direction, until every part of the surface is covered. Grounding a single plate can take many hours." },
+      { "img": "mezzotint-04", "title": "The rocked ground", "text": "A fully rocked plate looks like brushed velvet. Printed now, it would be a rich, even black." },
+      { "img": "mezzotint-05", "title": "Drawing on the plate", "text": "The image is drawn onto the rocked surface and the first highlights are burnished back with scraper and burnisher." },
+      { "img": "mezzotint-06", "title": "Scraping out the light", "text": "Flattening the burr lowers how much ink the copper holds. The smoother the metal, the lighter it prints, so the image is built from dark to light." },
+      { "img": "mezzotint-07", "title": "The image emerges", "text": "Shoulders, face and fabric come forward one tone at a time. Nothing is drawn in black; it is all light taken out of the dark." },
+      { "img": "mezzotint-08", "title": "Preparing to print", "text": "At the inking bench: ink, tarlatan, paper towel and solvent for clean-up, with finished plates ready to go." },
+      { "img": "mezzotint-09", "title": "Inking the plate", "text": "Ink is pushed into the burr, then wiped back with tarlatan until only the dark passages hold it." },
+      { "img": "mezzotint-10", "title": "The press", "text": "The inked plate and a sheet of damp paper run through the etching press under heavy pressure, which lifts the ink out of the plate." },
+      { "img": "mezzotint-11", "title": "The finished print", "text": "Pulled from the press: With Grace, a mezzotint on paper." }
+    ]
+  },
+  "woodblock": {
+    "title": "Making a Woodblock Print",
+    "short": "Woodblock",
+    "intro": "A woodblock print is carved away rather than drawn. Everything that should stay white is cut out of the block; what is left standing takes the ink.",
+    "finalSlug": null,
+    "steps": [
+      { "img": "woodblock-01", "title": "Prepare the block", "text": "The plywood block is sanded smooth so the cuts stay clean and the ink lies evenly." },
+      { "img": "woodblock-02", "title": "Sketch the image", "text": "The portrait is drawn straight onto the block in pencil. It will print in reverse." },
+      { "img": "woodblock-03", "title": "Start cutting", "text": "Gouges clear away everything that should print white. The marks of the tool become the texture of the print." },
+      { "img": "woodblock-04", "title": "A light inking", "text": "A thin coat of ink shows how the cutting is reading so far, before committing to more." },
+      { "img": "woodblock-05", "title": "Finishing touches", "text": "More cutting into the lights: hair, glasses, the edge of a cheek. Once wood is cut away, it is gone." },
+      { "img": "woodblock-06", "title": "Ink the block", "text": "Ink is rolled out with a brayer until the raised surface is evenly black." },
+      { "img": "woodblock-07", "title": "Lay the paper", "text": "A sheet of paper is laid carefully onto the inked block." },
+      { "img": "woodblock-08", "title": "A firm rubbing", "text": "The back of the paper is rubbed by hand with a wooden spoon, pressing the ink into the sheet." },
+      { "img": "woodblock-09", "title": "Slowly peel off", "text": "The print is lifted from one corner, slowly, to see how it took." },
+      { "img": "woodblock-10", "title": "Done", "text": "The finished print beside the block that made it." }
+    ]
+  }
+}
