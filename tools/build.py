@@ -873,6 +873,15 @@ def main():
         for d in ("assets", "css", "js"):
             shutil.copytree(ROOT / d, out / d)
         n = build(out, "file")
+        # A claude.ai artifact wraps its main page in its own document
+        # skeleton, so the preview's front page carries only its contents.
+        idx = out / "index.html"
+        h = idx.read_text()
+        h = re.sub(r"<title>.*?</title>", "<title>lukevehorn.com Preview</title>", h, count=1)
+        for tag in ("<!doctype html>", '<html lang="en">', "<head>", "</head>", "</body>", "</html>"):
+            h = h.replace(tag, "", 1)
+        h = re.sub(r'<body class="[^"]*">', "", h, count=1)
+        idx.write_text(h.strip() + "\n")
     else:
         # remove previously generated pages, then rebuild
         for p in ["work", "viewing-room", "process"]:
