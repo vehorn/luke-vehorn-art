@@ -31,7 +31,7 @@
       vr.classList.remove('vr--walk');
       track.style.height = '';
       wall.style.transform = '';
-      vr.querySelectorAll('.vr__bench').forEach(b => b.remove());
+      vr.querySelectorAll('.vr__bench, .vr-dyn').forEach(b => b.remove());
       drawScales();
       return;
     }
@@ -54,6 +54,36 @@
       el.style.setProperty('--label-gap', LABEL_GAP + 'px');
       if (!tallest || f.h > tallest.h) tallest = { h: f.h, x, pw };
       x += pw + LABEL_GAP + LABEL_W + Math.max(40, 16 * ppi);
+    });
+    // gallery lighting: a track rail with a lamp over each work, a wash of light
+    // on the wall above it, and its reflection in the polished concrete floor
+    vr.querySelectorAll('.vr-dyn').forEach(n => n.remove());
+    const floor = vr.querySelector('.vr__floor');
+    const list = vr.querySelector('.vr__works');
+    works.forEach(el => {
+      const px = parseFloat(el.style.getPropertyValue('--x'));
+      const pw = parseFloat(el.style.getPropertyValue('--fw'));
+      const ph = parseFloat(el.style.getPropertyValue('--fh'));
+      const bottom = parseFloat(el.style.getPropertyValue('--y'));
+      const cx = px + pw / 2;
+      const fx = document.createElement('span');
+      fx.className = 'vr-fixture vr-dyn'; fx.style.left = cx + 'px';
+      const wash = document.createElement('span');
+      const ww = Math.max(pw * 1.9, 70 * ppi);
+      wash.className = 'vr-wash vr-dyn';
+      Object.assign(wash.style, { left: cx - ww / 2 + 'px', width: ww + 'px', height: Math.max(40, H - bottom - H * .07 + ph * .25) + 'px' });
+      wall.insertBefore(wash, list);
+      wall.insertBefore(fx, list);
+      const img = el.querySelector('img');
+      if (img && floor) {
+        const r = document.createElement('span');
+        r.className = 'vr-refl vr-dyn';
+        const gap = (bottom - floorH) * .45;
+        Object.assign(r.style, { left: px + 'px', width: pw + 'px', height: Math.min(ph, floorH * 1.4) + 'px', top: gap + 'px' });
+        const c = img.cloneNode(); c.removeAttribute('srcset'); c.src = img.currentSrc || img.src; c.alt = ''; c.loading = 'lazy';
+        r.appendChild(c);
+        floor.appendChild(r);
+      }
     });
     const wallW = x + W * 0.12;
     wall.style.setProperty('--wall-w', wallW + 'px');

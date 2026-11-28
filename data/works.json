@@ -39,8 +39,8 @@
     { "slug": "bourbon-and-ginger", "title": "Bourbon and Ginger", "medium": "intaglio", "technique": "Mezzotint", "h": 6, "w": 8, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Joey_Jill.jpg" },
     { "slug": "blc", "title": "BLC", "medium": "intaglio", "technique": "Mezzotint", "h": 4, "w": 6, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Elizabeth.jpg" },
     { "slug": "damn-you", "title": "Damn You", "medium": "intaglio", "technique": "Mezzotint", "h": 6, "w": 3, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Kyle_Legette.jpg" },
-    { "slug": "mallory", "title": "Mallory", "titleConfirmed": false, "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory.jpg" },
-    { "slug": "mallory-ii", "title": "Mallory II", "titleConfirmed": false, "medium": "intaglio", "technique": "Mezzotint", "h": null, "w": null, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory_1.jpg" },
+    { "slug": "mallory", "title": "Mallory", "medium": "intaglio", "technique": "Mezzotint", "h": 5, "w": 3, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory.jpg" },
+    { "slug": "mallory-ii", "title": "Mallory II", "medium": "intaglio", "technique": "Mezzotint", "h": 9, "w": 6, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Mallory_1.jpg" },
     { "slug": "substitute-printmaker", "title": "Substitute Printmaker, Luke Vehorn", "medium": "intaglio", "technique": "Mezzotint", "h": 5, "w": 3, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Self_Portrait.jpg" },
     { "slug": "self-portrait", "title": "Self Portrait", "medium": "intaglio", "technique": "Mezzotint", "h": 4, "w": 4, "subject": "portrait", "src": "LV Etching/Luke_Vehorn_Etching_Mezzotint_Self_Portrait_2.jpg" }
   ],

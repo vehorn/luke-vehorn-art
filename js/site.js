@@ -139,6 +139,60 @@
     });
   }
 
+  /* ---------- paint runs on headings as they arrive; gallery rooms dolly in ---------- */
+  function reveals() {
+    const els = $$('.chapter, .section__head, .continue, [data-room3d]');
+    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('is-in')); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+    }), { threshold: .35 });
+    els.forEach(e => io.observe(e));
+  }
+
+  /* ---------- 3D rooms lean a little toward the pointer ---------- */
+  function rooms() {
+    if (!matchMedia('(hover: hover)').matches) return;
+    $$('[data-room3d]').forEach(r => {
+      const box = $('.r3__box', r);
+      r.addEventListener('pointermove', e => {
+        const b = r.getBoundingClientRect();
+        const x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+        box.style.setProperty('--ry', (x * 7).toFixed(2) + 'deg');
+        box.style.setProperty('--rx', (-y * 3).toFixed(2) + 'deg');
+      });
+      r.addEventListener('pointerleave', () => { box.style.setProperty('--ry', '0deg'); box.style.setProperty('--rx', '0deg'); });
+    });
+  }
+
+  /* ---------- process cards flip through their steps on hover ---------- */
+  function cycles() {
+    $$('[data-cycle]').forEach(a => {
+      const box = $('.cycle', a);
+      if (!box) return;
+      const srcs = a.dataset.cycle.split('|');
+      let t, i = 0, frames;
+      const step = () => {
+        frames.forEach((f, n) => f.classList.toggle('is-on', n === i));
+        box.style.setProperty('--cp', (i + 1) / frames.length);
+        i = (i + 1) % frames.length;
+      };
+      const start = () => {
+        if (t || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        frames = frames || srcs.map(src => {
+          const im = new Image(); im.src = src; im.alt = ''; im.className = 'cycle__frame'; box.appendChild(im); return im;
+        });
+        step(); t = setInterval(step, 850);
+      };
+      const stop = () => {
+        clearInterval(t); t = null; i = 0;
+        if (frames) frames.forEach(f => f.classList.remove('is-on'));
+        box.style.setProperty('--cp', 0);
+      };
+      a.addEventListener('mouseenter', start); a.addEventListener('mouseleave', stop);
+      a.addEventListener('focus', start); a.addEventListener('blur', stop);
+    });
+  }
+
   /* ---------- lightbox ---------- */
   function lightbox() {
     const dlg = $('.lightbox');
@@ -209,5 +263,5 @@
   }
 
   // site.js is loaded with defer, so the page is already parsed here.
-  intro(); header(); browser(); artworkKeys(); lightbox(); share(); forms();
+  intro(); header(); reveals(); rooms(); cycles(); browser(); artworkKeys(); lightbox(); share(); forms();
 })();

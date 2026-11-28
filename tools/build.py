@@ -212,7 +212,7 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
     extra = "".join(f'<script src="{L.asset(s)}" defer></script>' for s in scripts)
     intro = "" if hide_intro else intro_overlay()
-    intro_boot = "" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>"""
+    intro_boot = "<script>document.documentElement.classList.add('js')</script>" + ("" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>""")
     year = "2026"
     return f'''<!doctype html>
 <html lang="en">
@@ -471,11 +471,7 @@ def page_home(L):
     murray = BY_SLUG["mr-murray"]
     room = D["viewingRooms"][0]
     ed = murray["edition"]
-    mini = ""
-    for slug in ["tide", "bill", "mr-murray", "with-grace", "gumboots"]:
-        w = BY_SLUG[slug]
-        mat = 0 if w["medium"] == "painting" else (3.5 if w["h"] < 20 else 2.5)
-        mini += f'<li class="mini-wall__work{" is-matted" if mat else ""}" style="--h:{w["h"] + 2 * mat};--w:{w["w"] + 2 * mat};--mat:{mat}">{thumb(L, w)}</li>'
+    b3, l3, r3 = room_for(room)
     rows = ""
     for k in MEDIA_ORDER:
         ws = [w for w in WORKS if w["medium"] == k]
@@ -506,7 +502,7 @@ def page_home(L):
   {section_head(L, "On view now", "In the Viewing Room, and a new edition", hid="now-title")}
   <div class="now">
     <a class="now__card now__card--room" href="{L.href('viewing-room/' + room['slug'])}">
-      <ul class="mini-wall" aria-hidden="true">{mini}</ul>
+      {room3d(L, b3, l3, r3)}
       <span class="label">Viewing Room</span>
       <span class="now__title">{esc(room['title'])}</span>
       <span class="now__text">{len(room['works'])} works hung at true relative size, from six-foot panels to plates that fit in your hand.</span>
@@ -533,8 +529,8 @@ def page_home(L):
 <section class="section" aria-labelledby="studio-title">
   {section_head(L, "In the studio", "How the work gets made", "process", "Process", hid="studio-title")}
   <ul class="studio-cards">
-    <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-07', '(min-width: 900px) 30vw, 92vw', alt='A mezzotint plate with the figure scraped out of the dark ground')}<span class="label">Process</span><span class="studio-cards__name">Making a mezzotint</span><span class="studio-cards__meta">Eleven steps from bare copper to print.</span></a></li>
-    <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-06', '(min-width: 900px) 30vw, 92vw', alt='Rolling ink onto a carved woodblock portrait')}<span class="label">Process</span><span class="studio-cards__name">Making a woodblock print</span><span class="studio-cards__meta">Ten steps from sanded block to print.</span></a></li>
+    {process_card(L, 'mezzotint', 'mezzotint-07', 'A mezzotint plate with the figure scraped out of the dark ground', 'Process', 'Making a mezzotint', 'Eleven steps from bare copper to print. Hover to flip through.')}
+    {process_card(L, 'woodblock', 'woodblock-06', 'Rolling ink onto a carved woodblock portrait', 'Process', 'Making a woodblock print', 'Ten steps from sanded block to print. Hover to flip through.')}
     <li><a href="{SITE['instagram']}" rel="me noopener" target="_blank">{studio_img(L, '(min-width: 900px) 30vw, 92vw')}<span class="label">Instagram</span><span class="studio-cards__name">Work in progress, daily</span><span class="studio-cards__meta">Studies, works in progress and the full archive. {SITE['instagram_handle']}</span></a></li>
   </ul>
 </section>
@@ -655,20 +651,73 @@ def page_artwork(L, w):
                   og_type="article", jsonld=[work_ld(w)], body_class="page-artwork")
 
 
+ROOM_IN = {"W": 240, "H": 150, "D": 300}   # the 3D gallery, in inches: 20 ft wide, 12.5 ft high, 25 ft deep
+R3K = 70 / 240                               # container-width units (cqw) per inch
+
+
+def room3d(L, back, left, right, href=None, label=None, cls=""):
+    """A small 3D gallery like a white-cube room: back wall, two side walls,
+    concrete floor and a track-lit ceiling, with real works hung at true size
+    and eye level. back/left/right are lists of (slug, inches from the front)."""
+    W, H, D, k = ROOM_IN["W"], ROOM_IN["H"], ROOM_IN["D"], R3K
+    c = lambda v: f"{v * k:.3f}cqw"
+
+    def hang(slug, x):
+        w = BY_SLUG[slug]
+        fh, fw = framed_in(w)
+        framed = w["medium"] != "painting"
+        top = H - (57 + fh / 2)
+        mat = ((fh - w["h"]) / 2 - .75) if framed else 0
+        light = max(fw * 1.9, 80)
+        return (f'<span class="r3-wash" style="left:{c(x - light / 2)};width:{c(light)};height:{c(top + fh * .8)}"></span>'
+                f'<span class="r3-work{" is-framed" if framed else ""}" style="left:{c(x - fw / 2)};top:{c(top)};width:{c(fw)};height:{c(fh)};--mat:{c(mat)};--frame:{c(.75)}">{thumb(L, w)}</span>')
+
+    back_html = "".join(hang(s, W / 2 + off) for s, off in back)
+    left_html = "".join(hang(s, x) for s, x in left)            # local left = nearest the viewer
+    right_html = "".join(hang(s, D - x) for s, x in right)      # local left = far end
+    rails = "".join(f'<span class="r3-rail" style="left:{c(x)}"></span>' for x in (W * .22, W * .78))
+    spots = "".join(f'<span class="r3-spot" style="left:{c(x)};top:{c(z)}"></span>' for x in (W * .22, W * .78) for z in (40, 110, 180, 250))
+    bench = f'''<div class="r3-bench" style="--bw:{c(60)};--bh:{c(17)};--bd:{c(18)};transform:translate3d(-50%,-50%,0) translateY({c(H / 2 - 8.5)}) translateZ({c(D / 2 - 175)})">
+      <i class="r3-bench__front"></i><i class="r3-bench__top"></i><i class="r3-bench__side r3-bench__side--l"></i><i class="r3-bench__side r3-bench__side--r"></i></div>'''
+    tag = "a" if href else "div"
+    attrs = f' href="{href}"' if href else ""
+    aria = f' aria-label="{esc(label)}"' if label else ' aria-hidden="true"'
+    return f'''<{tag} class="r3 {cls}"{attrs}{aria} data-room3d style="--W:{c(W)};--H:{c(H)};--D:{c(D)}">
+  <div class="r3__cam"><div class="r3__box">
+    <div class="r3__face r3__face--back">{back_html}</div>
+    <div class="r3__face r3__face--left">{left_html}</div>
+    <div class="r3__face r3__face--right">{right_html}</div>
+    <div class="r3__face r3__face--floor"></div>
+    <div class="r3__face r3__face--ceiling">{rails}{spots}</div>
+    {bench}
+  </div></div>
+</{tag}>'''
+
+
+def room_for(r):
+    """Hang a viewing room's first works in the 3D room: one on the back wall, two per side."""
+    ws = r["works"]
+    pick = [s for s in ws if BY_SLUG[s].get("h")]
+    back = [(pick[0], 0)]
+    left = [(pick[1], 110), (pick[3], 215)] if len(pick) > 3 else []
+    right = [(pick[2], 105), (pick[4], 205)] if len(pick) > 4 else []
+    return back, left, right
+
+
 def page_vr_index(L):
     cards = ""
     for r in D["viewingRooms"]:
-        w = BY_SLUG[r["works"][0]]
-        cards += f'''<li class="room-card"><a href="{L.href('viewing-room/' + r['slug'])}">
-  <span class="room-card__img">{picture(L, w, "(min-width: 900px) 40vw, 92vw")}</span>
-  <span class="room-card__text"><span class="label">{esc(r['kicker'])}</span><span class="room-card__title">{esc(r['title'])}</span><span>{esc(r['intro'])}</span><span class="room-card__count">{len(r['works'])} works {ICONS['arrow']}</span></span>
-</a></li>'''
+        b, l, rt = room_for(r)
+        cards += f'''<li class="room-card">
+  {room3d(L, b, l, rt, href=L.href('viewing-room/' + r['slug']), label="Enter the room: " + r['title'])}
+  <div class="room-card__text"><span class="label">{esc(r['kicker'])}</span><a class="room-card__title" href="{L.href('viewing-room/' + r['slug'])}">{esc(r['title'])}</a><span>{esc(r['intro'])}</span><span class="room-card__count mono">{len(r['works'])} works</span></div>
+</li>'''
     body = f'''<section class="page-head">
   <p class="label">Viewing Room</p>
   <h1 class="page-title">Shows and new work, hung as they would be in the gallery.</h1>
-  <p class="page-lede">Each room hangs a body of work along a single wall at true relative scale, with wall labels, so you can see how big the pieces really are. New shows open here first.</p>
+  <p class="page-lede">Each room hangs a body of work at true relative scale, with wall labels, so you can see how big the pieces really are. New shows open here first.</p>
 </section>
-<ul class="room-cards">{cards}</ul>'''
+<section class="section section--tight"><ul class="room-cards">{cards}</ul></section>'''
     return layout(L, title="Viewing Room", description="Luke Vehorn's online viewing rooms: shows and new work at true scale.", body=body, section="viewing-room", canonical=abs_url("viewing-room"))
 
 
@@ -676,7 +725,6 @@ def page_vr(L, r):
     items = ""
     for n, slug in enumerate(r["works"], 1):
         w = BY_SLUG[slug]
-        m = IMG["work"][slug]
         size = size_short(w)
         items += f'''<li class="vr-work" data-h="{w['h']}" data-w="{w['w']}" data-medium="{w['medium']}" style="--r:{ratio(w):.4f}">
   <button class="vr-work__frame" type="button" data-zoom="{largest(L, w)}" data-caption="{esc(w['title'] + ' — ' + w['technique'] + (', ' + size if size else ''))}" aria-label="Look closer at {esc(w['title'])}">
@@ -686,23 +734,28 @@ def page_vr(L, r):
     <span class="vr-label__n">{n:02d}</span>
     <span class="vr-label__title">{esc(w['title'])}</span>
     <span>{esc(w['technique'])}</span>
-    <span>{size or ''}</span>
+    <span class="mono">{size or ''}</span>
     <span class="vr-label__links"><a href="{L.href(work_path(w))}">Details</a> · <a href="{L.href('contact', '?work=' + slug)}">Inquire</a></span>
   </div>
   <svg class="vr-scale" viewBox="0 0 100 100" aria-hidden="true"></svg>
 </li>'''
+    b, l, rt = room_for(r)
     body = f'''<section class="vr" data-room>
-  <div class="vr__intro">
-    {crumbs(L, [("viewing-room", "Viewing Room"), (None, r["title"])])}
-    <h1 class="page-title">{esc(r['title'])}</h1>
-    <p class="page-lede">{esc(r['intro'])}</p>
-    <p class="vr__how label"><span class="vr__how-desk">Scroll to walk along the wall · Click a work to look closer</span><span class="vr__how-mob">Swipe down through the room · Tap a work to look closer</span></p>
+  <div class="vr__hero">
+    <div class="vr__intro">
+      {crumbs(L, [("viewing-room", "Viewing Room"), (None, r["title"])])}
+      <h1 class="page-title">{esc(r['title'])}</h1>
+      <p class="page-lede">{esc(r['intro'])}</p>
+      <p class="vr__how label"><span class="vr__how-desk">Scroll to walk along the wall · Click a work to look closer</span><span class="vr__how-mob">Scroll through the room · Tap a work to look closer</span></p>
+    </div>
+    {room3d(L, b, l, rt, cls="r3--hero")}
   </div>
   <div class="vr__track">
     <div class="vr__stage">
       <div class="vr__wall">
+        <div class="vr__rail" aria-hidden="true"></div>
         <ol class="vr__works">{items}</ol>
-        <div class="vr__floor"></div>
+        <div class="vr__floor" aria-hidden="true"></div>
       </div>
       <div class="vr__progress" aria-hidden="true"><span></span></div>
     </div>
@@ -717,53 +770,88 @@ def page_vr(L, r):
                   canonical=abs_url("viewing-room/" + r["slug"]), scripts=["js/viewing-room.js"], body_class="page-vr")
 
 
+def cycle_attr(L, key):
+    """Image list for a process card that flips through its steps on hover."""
+    imgs = [L.asset(f"assets/img/process/{s['img']}-{IMG['process'][s['img']]['widths'][0]}.webp") for s in P[key]["steps"]]
+    return " data-cycle=\"" + "|".join(imgs) + "\""
+
+
+def process_card(L, key, img, alt, label, name, meta, cls="studio-cards"):
+    return (f'<li><a href="{L.href("process/" + key)}"{cycle_attr(L, key)}><span class="cycle">{proc_img(L, img, "(min-width: 900px) 30vw, 92vw", alt=alt)}</span>'
+            f'<span class="label">{label}</span><span class="{cls}__name">{name}</span><span class="{cls}__meta">{meta}</span></a></li>')
+
+
 def page_process_index(L):
     body = f'''<section class="page-head">
   <p class="label">Process</p>
   <h1 class="page-title">How the prints are made.</h1>
-  <p class="page-lede">Both kinds of print start as a slab of material and a lot of patience. Follow each one from the blank plate or block to the finished sheet.</p>
+  <p class="page-lede">Both kinds of print start as a slab of material and a lot of patience. Each page plays the process step by step, from the blank plate or block to the finished sheet. Pause it whenever you like.</p>
 </section>
-<ul class="process-cards process-cards--page">
-  <li><a href="{L.href('process/mezzotint')}">{proc_img(L, 'mezzotint-07', '(min-width: 900px) 45vw, 92vw', alt='A mezzotint plate with the figure scraped out of the dark ground')}<span class="process-cards__name">Mezzotint</span><span class="process-cards__meta">{esc(P['mezzotint']['intro'])}</span></a></li>
-  <li><a href="{L.href('process/woodblock')}">{proc_img(L, 'woodblock-05', '(min-width: 900px) 45vw, 92vw', alt='A carved woodblock portrait with gouges and wood shavings')}<span class="process-cards__name">Woodblock</span><span class="process-cards__meta">{esc(P['woodblock']['intro'])}</span></a></li>
-</ul>'''
+<section class="section section--tight">
+  <ul class="studio-cards studio-cards--two">
+    {process_card(L, 'mezzotint', 'mezzotint-07', 'A mezzotint plate with the figure scraped out of the dark ground', f'{len(P["mezzotint"]["steps"])} steps', 'Making a mezzotint', esc(P['mezzotint']['intro']))}
+    {process_card(L, 'woodblock', 'woodblock-05', 'A carved woodblock portrait with gouges and wood shavings', f'{len(P["woodblock"]["steps"])} steps', 'Making a woodblock print', esc(P['woodblock']['intro']))}
+  </ul>
+</section>'''
     return layout(L, title="Process", description="How Luke Vehorn makes mezzotints and woodblock prints, step by step.", body=body, section="process", canonical=abs_url("process"))
 
 
 def page_process(L, key):
     pr = P[key]
     n = len(pr["steps"])
-    stage = "".join(proc_img(L, s["img"], "(min-width: 1000px) 55vw, 92vw", cls="stage-img" + (" is-active" if i == 0 else ""), loading="eager" if i < 2 else "lazy", alt=s["title"]) for i, s in enumerate(pr["steps"]))
-    steps = ""
+    slides, texts, bars, thumbs = "", "", "", ""
     for i, s in enumerate(pr["steps"]):
-        steps += f'''<li class="step" data-step="{i}">
-  <div class="step__img">{proc_img(L, s['img'], '92vw', alt=s['title'])}</div>
-  <p class="step__n"><span>{i + 1:02d}</span> / {n:02d}</p>
-  <h2 class="step__title">{esc(s['title'])}</h2>
-  <p>{esc(s['text'])}</p>
-</li>'''
+        m = IMG["process"][s["img"]]
+        slides += (f'<figure class="player__slide{" is-active" if i == 0 else ""}" data-i="{i}" style="--max:{min(m["w"] * 1.7, 1400):.0f}px">'
+                   f'{proc_img(L, s["img"], "(min-width: 1000px) 60vw, 100vw", loading="eager" if i < 2 else "lazy", alt=s["title"])}</figure>')
+        texts += f'''<div class="player__text{" is-active" if i == 0 else ""}" data-i="{i}">
+  <p class="player__n mono"><span>{i + 1:02d}</span> / {n:02d}</p>
+  <h2 class="player__title">{esc(s['title'])}</h2>
+  <p class="player__body">{esc(s['text'])}</p>
+</div>'''
+        bars += f'<li><button type="button" data-go="{i}" aria-label="Step {i + 1}: {esc(s["title"])}"><span class="player__fill"></span></button></li>'
+        thumbs += f'<li><button type="button" data-go="{i}">{proc_img(L, s["img"], "120px", alt="")}<span class="mono">{i + 1:02d}</span><span>{esc(s["title"])}</span></button></li>'
     other = "woodblock" if key == "mezzotint" else "mezzotint"
     medium = "intaglio" if key == "mezzotint" else "woodblock"
     final = ""
     if pr.get("finalSlug"):
         fw = BY_SLUG[pr["finalSlug"]]
         final = f'<a class="btn" href="{L.href(work_path(fw))}">See {esc(fw["title"])}</a> '
+    icon_play = '<svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg>'
+    icon_pause = '<svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
+    chev = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="{"M14.5 6 8.5 12l6 6" if d == "l" else "M9.5 6l6 6-6 6"}"/></svg>'
     body = f'''<section class="page-head">
   {crumbs(L, [("process", "Process"), (None, pr["short"])])}
   <h1 class="page-title">{esc(pr['title'])}</h1>
   <p class="page-lede">{esc(pr['intro'])}</p>
 </section>
-<section class="process" data-process>
-  <div class="process__stage" aria-hidden="true">
-    <div class="process__frame">{stage}</div>
-    <div class="process__rail"><span></span></div>
+<section class="player" data-player data-interval="5600" aria-label="{esc(pr['title'])}, step by step">
+  <div class="player__frame">
+    <div class="player__stage">{slides}<span class="player__wipe" aria-hidden="true"></span></div>
+    <div class="player__side">
+      <p class="player__ghost mono" aria-hidden="true">01</p>
+      <div class="player__texts" aria-live="off">{texts}</div>
+      <div class="player__ui">
+        <div class="player__buttons">
+          <button class="player__btn" type="button" data-act="prev" aria-label="Previous step">{chev("l")}</button>
+          <button class="player__btn player__btn--play" type="button" data-act="toggle" aria-label="Pause">{icon_pause}{icon_play}</button>
+          <button class="player__btn" type="button" data-act="next" aria-label="Next step">{chev("r")}</button>
+          <span class="player__state mono" aria-hidden="true">Playing</span>
+        </div>
+        <ol class="player__bar">{bars}</ol>
+      </div>
+    </div>
   </div>
-  <ol class="process__steps">{steps}</ol>
 </section>
-<section class="band band--wall process-end">
-  <p class="label">Finished</p>
-  <p class="display">See the {MEDIA[medium]['plural'].lower()}.</p>
-  <p>{final}<a class="btn" href="{L.href('work/' + medium)}">All {MEDIA[medium]['plural'].lower()}</a> <a class="text-link" href="{L.href('process/' + other)}">How a {P[other]['short'].lower()} is made</a></p>
+<section class="section steps-index" aria-labelledby="steps-title">
+  {section_head(L, "All steps", "Jump to a step", hid="steps-title")}
+  <ol class="steps-grid">{thumbs}</ol>
+</section>
+<section class="section section--tight">
+  <div class="process-end">
+    <p class="display">See the {MEDIA[medium]['plural'].lower()}.</p>
+    <p>{final}<a class="btn" href="{L.href('work/' + medium)}">All {MEDIA[medium]['plural'].lower()}</a> <a class="text-link" href="{L.href('process/' + other)}">How a {P[other]['short'].lower()} is made</a></p>
+  </div>
 </section>'''
     ld = {"@context": "https://schema.org", "@type": "HowTo", "name": pr["title"], "description": pr["intro"],
           "step": [{"@type": "HowToStep", "position": i + 1, "name": s["title"], "text": s["text"],

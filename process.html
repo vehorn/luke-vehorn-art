@@ -21,7 +21,7 @@
 <link rel="preload" href="/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/styles.css">
-<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>
+<script>document.documentElement.classList.add('js')</script><script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>
 
 <script src="/js/site.js" defer></script>
 </head>
@@ -47,12 +47,14 @@
 <section class="page-head">
   <p class="label">Process</p>
   <h1 class="page-title">How the prints are made.</h1>
-  <p class="page-lede">Both kinds of print start as a slab of material and a lot of patience. Follow each one from the blank plate or block to the finished sheet.</p>
+  <p class="page-lede">Both kinds of print start as a slab of material and a lot of patience. Each page plays the process step by step, from the blank plate or block to the finished sheet. Pause it whenever you like.</p>
 </section>
-<ul class="process-cards process-cards--page">
-  <li><a href="/process/mezzotint"><img class="" src="/assets/img/process/mezzotint-07-700.webp" srcset="/assets/img/process/mezzotint-07-700.webp 700w, /assets/img/process/mezzotint-07-1400.webp 1400w" sizes="(min-width: 900px) 45vw, 92vw" width="2576" height="1932" alt="A mezzotint plate with the figure scraped out of the dark ground" loading="lazy" decoding="async"><span class="process-cards__name">Mezzotint</span><span class="process-cards__meta">Mezzotint is printmaking in reverse. The copper plate is roughened until it would print solid black, and the image is made by smoothing light back into it. It is slow, quiet work, and the reason the prints have their soft, velvety dark.</span></a></li>
-  <li><a href="/process/woodblock"><img class="" src="/assets/img/process/woodblock-05-460.webp" srcset="/assets/img/process/woodblock-05-460.webp 460w" sizes="(min-width: 900px) 45vw, 92vw" width="460" height="344" alt="A carved woodblock portrait with gouges and wood shavings" loading="lazy" decoding="async"><span class="process-cards__name">Woodblock</span><span class="process-cards__meta">A woodblock print is carved away rather than drawn. Everything that should stay white is cut out of the block; what is left standing takes the ink.</span></a></li>
-</ul>
+<section class="section section--tight">
+  <ul class="studio-cards studio-cards--two">
+    <li><a href="/process/mezzotint" data-cycle="/assets/img/process/mezzotint-01-700.webp|/assets/img/process/mezzotint-02-700.webp|/assets/img/process/mezzotint-03-700.webp|/assets/img/process/mezzotint-04-700.webp|/assets/img/process/mezzotint-05-700.webp|/assets/img/process/mezzotint-06-700.webp|/assets/img/process/mezzotint-07-700.webp|/assets/img/process/mezzotint-08-700.webp|/assets/img/process/mezzotint-09-700.webp|/assets/img/process/mezzotint-10-700.webp|/assets/img/process/mezzotint-11-700.webp"><span class="cycle"><img class="" src="/assets/img/process/mezzotint-07-700.webp" srcset="/assets/img/process/mezzotint-07-700.webp 700w, /assets/img/process/mezzotint-07-1400.webp 1400w" sizes="(min-width: 900px) 30vw, 92vw" width="2576" height="1932" alt="A mezzotint plate with the figure scraped out of the dark ground" loading="lazy" decoding="async"></span><span class="label">11 steps</span><span class="studio-cards__name">Making a mezzotint</span><span class="studio-cards__meta">Mezzotint is printmaking in reverse. The copper plate is roughened until it would print solid black, and the image is made by smoothing light back into it. It is slow, quiet work, and the reason the prints have their soft, velvety dark.</span></a></li>
+    <li><a href="/process/woodblock" data-cycle="/assets/img/process/woodblock-01-255.webp|/assets/img/process/woodblock-02-459.webp|/assets/img/process/woodblock-03-460.webp|/assets/img/process/woodblock-04-458.webp|/assets/img/process/woodblock-05-460.webp|/assets/img/process/woodblock-06-458.webp|/assets/img/process/woodblock-07-460.webp|/assets/img/process/woodblock-08-459.webp|/assets/img/process/woodblock-09-459.webp|/assets/img/process/woodblock-10-256.webp"><span class="cycle"><img class="" src="/assets/img/process/woodblock-05-460.webp" srcset="/assets/img/process/woodblock-05-460.webp 460w" sizes="(min-width: 900px) 30vw, 92vw" width="460" height="344" alt="A carved woodblock portrait with gouges and wood shavings" loading="lazy" decoding="async"></span><span class="label">10 steps</span><span class="studio-cards__name">Making a woodblock print</span><span class="studio-cards__meta">A woodblock print is carved away rather than drawn. Everything that should stay white is cut out of the block; what is left standing takes the ink.</span></a></li>
+  </ul>
+</section>
 </main>
 <footer class="site-footer">
   <div class="site-footer__grid">
