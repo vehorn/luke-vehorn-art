@@ -279,5 +279,60 @@
   }
 
   // site.js is loaded with defer, so the page is already parsed here.
-  intro(); header(); reveals(); rooms(); cycles(); browser(); artworkKeys(); lightbox(); share(); forms();
+  /* ---------- drip transitions: paint runs down over the page on the way into or out of the Viewing Room ---------- */
+  function drips() {
+    const html = document.documentElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // a curtain of straight runs with round ends, edge to edge
+    const curtain = covered => {
+      const o = document.createElement('div');
+      o.className = 'dripwipe'; o.setAttribute('aria-hidden', 'true');
+      const bars = [];
+      for (let x = -0.5; x < 100;) {
+        const w = 4.5 + Math.random() * 8.5, b = document.createElement('span');
+        b.style.left = x + 'vw'; b.style.width = (w + 0.7) + 'vw';
+        b.style.transform = covered ? 'none' : 'translateY(-101%)';
+        o.appendChild(b); bars.push(b); x += w;
+      }
+      document.body.appendChild(o);
+      return { o, bars };
+    };
+    // arriving through paint: it runs on down and off the page
+    if (html.classList.contains('drip-in')) {
+      try { sessionStorage.removeItem('lv-drip'); } catch (e) {}
+      const { o, bars } = curtain(true);
+      o.classList.add('is-falling');
+      html.classList.remove('drip-in');
+      let end = 0;
+      bars.forEach(b => {
+        const delay = 60 + Math.random() * 280, dur = 650 + Math.random() * 450;
+        end = Math.max(end, delay + dur);
+        b.animate([{ transform: 'none' }, { transform: 'translateY(112vh)' }], { duration: dur, delay, easing: 'cubic-bezier(.5,.05,.3,1)', fill: 'both' });
+      });
+      setTimeout(() => o.remove(), end + 60);
+    }
+    addEventListener('pageshow', e => { if (e.persisted) $$('.dripwipe').forEach(o => o.remove()); });
+    if (reduce) return;
+    document.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
+      const inRoom = document.body.classList.contains('page-vr') && a.closest('main');
+      if (!(a.hasAttribute('data-drip') || inRoom || /\/viewing-room/.test(url.pathname))) return;
+      e.preventDefault();
+      const { bars } = curtain(false);
+      let end = 0;
+      bars.forEach(b => {
+        const delay = Math.random() * 240, dur = 520 + Math.random() * 380;
+        end = Math.max(end, delay + dur);
+        b.animate([{ transform: 'translateY(-101%)' }, { transform: 'none' }], { duration: dur, delay, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
+      });
+      try { sessionStorage.setItem('lv-drip', '1'); } catch (err) {}
+      setTimeout(() => { location.href = url.href; }, end + 40);
+    });
+  }
+
+  intro(); header(); reveals(); rooms(); cycles(); browser(); artworkKeys(); lightbox(); share(); forms(); drips();
 })();

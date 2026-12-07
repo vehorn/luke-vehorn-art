@@ -272,7 +272,7 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
     extra = "".join(f'<script src="{L.asset(s)}" defer></script>' for s in scripts)
     extra += "".join(f'<script type="module" src="{L.asset(s)}"></script>' for s in modules)
     intro = "" if hide_intro else intro_overlay()
-    intro_boot = "<script>document.documentElement.classList.add('js')</script>" + ("" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>""")
+    intro_boot = "<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('lv-drip'))document.documentElement.classList.add('drip-in')}catch(e){}</script>" + ("" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>""")
     year = "2026"
     return f'''<!doctype html>
 <html lang="en">

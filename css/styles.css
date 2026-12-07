@@ -799,3 +799,12 @@ html:not(.js) .player__stage, html:not(.js) .player__side { display: none; }
   .g3__switch { top: 16px; }
   .g3__bar { bottom: 22px; }
 }
+
+/* ---------- drip transition into and out of the Viewing Room ---------- */
+.dripwipe { position: fixed; inset: 0; z-index: 300; pointer-events: none; overflow: hidden; }
+.dripwipe span { position: absolute; top: 0; height: 128vh; background: var(--ink); border-radius: 0 0 999px 999px; will-change: transform; }
+/* arriving: the runs slide on down and off the page, round at both ends */
+.dripwipe.is-falling span { top: -10vh; height: 140vh; border-radius: 999px; }
+/* covers the page before the first paint when arriving through a drip; clears itself if scripts never run */
+.drip-in body::after { content: ""; position: fixed; inset: 0; z-index: 299; background: var(--ink); animation: drip-safety 0s linear 2.5s forwards; }
+@keyframes drip-safety { to { visibility: hidden; } }
