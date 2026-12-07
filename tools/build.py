@@ -262,7 +262,7 @@ def intro_overlay():
 NAV = [("work", "Work"), ("viewing-room", "Viewing Room"), ("process", "Process"), ("about", "About"), ("contact", "Contact")]
 
 
-def layout(L, *, title, description, body, section="", canonical, og_image=None, og_type="website", jsonld=None, scripts=(), body_class="", hide_intro=False):
+def layout(L, *, title, description, body, section="", canonical, og_image=None, og_type="website", jsonld=None, scripts=(), modules=(), body_class="", hide_intro=False):
     full_title = f"{title} — {SITE['name']}" if title != SITE["name"] else f"{SITE['name']} — {SITE['tagline']}"
     og_image = og_image or abs_url("assets/img/studio/luke-vehorn-studio-press.jpg")
     nav = "".join(
@@ -270,6 +270,7 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
     robots = '<meta name="robots" content="noindex, nofollow">' if SITE["noindex"] else '<meta name="robots" content="index, follow, max-image-preview:large">'
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
     extra = "".join(f'<script src="{L.asset(s)}" defer></script>' for s in scripts)
+    extra += "".join(f'<script type="module" src="{L.asset(s)}"></script>' for s in modules)
     intro = "" if hide_intro else intro_overlay()
     intro_boot = "<script>document.documentElement.classList.add('js')</script>" + ("" if hide_intro else """<script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>""")
     year = "2026"
@@ -789,6 +790,49 @@ def page_vr_index(L):
     return layout(L, title="Viewing Room", description="Luke Vehorn's online viewing rooms: shows and new work at true scale.", body=body, section="viewing-room", canonical=abs_url("viewing-room"))
 
 
+def gallery3d(L, r):
+    """The Viewing Room as a real 3D white cube (js/gallery3d.js). Hidden unless WebGL2 is there and motion is welcome."""
+    data = {"title": r["title"], "works": []}
+    ticks = ""
+    for n, slug in enumerate(r["works"], 1):
+        w = BY_SLUG[slug]
+        m = IMG["work"][slug]
+        size = size_short(w)
+        tex = L.asset(f"assets/img/work/luke-vehorn-{slug}-{m['widths'][-1]}.webp")
+        tex_small = L.asset(f"assets/img/work/luke-vehorn-{slug}-{m['widths'][min(1, len(m['widths']) - 1)]}.webp")
+        data["works"].append({
+            "slug": slug, "title": w["title"], "technique": w["technique"], "size": size or "", "medium": w["medium"],
+            "h": w["h"], "w": w["w"], "tex": tex, "texSmall": tex_small, "href": L.href(work_path(w)),
+            "inquire": L.href("contact", "?work=" + slug), "zoom": largest(L, w),
+            "caption": w["title"] + " — " + w["technique"] + (", " + size if size else ""),
+        })
+        ticks += f'<li><button type="button" aria-label="{n:02d} {esc(w["title"])}"></button></li>'
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f'''<section class="g3" data-g3 hidden aria-label="The room in 3D">
+    <div class="g3__sticky">
+      <canvas class="g3__canvas" aria-hidden="true"></canvas>
+      <p class="g3__loading">Hanging the work…</p>
+      <div class="g3__hud">
+        <div class="g3__card" aria-live="polite">
+          <p class="g3__n"></p>
+          <p class="g3__title"></p>
+          <p class="g3__meta"></p>
+          <p class="g3__links" hidden><a data-g3-details href="#">Details</a> · <a data-g3-inquire href="#">Inquire</a> · <button type="button" data-g3-zoom data-zoom="" data-caption="">Look closer</button></p>
+          <p class="g3__how"></p>
+        </div>
+        <nav class="g3__nav" aria-label="Works in the room">
+          <button type="button" data-g3-prev aria-label="Previous work">{ICONS['arrow']}</button>
+          <ol class="g3__ticks">{ticks}</ol>
+          <button type="button" data-g3-next aria-label="Next work">{ICONS['arrow']}</button>
+        </nav>
+        <div class="g3__bar" aria-hidden="true"><span></span></div>
+        <button class="g3__switch" type="button" data-g3-toggle hidden>Simple view</button>
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="g3-data">{blob}</script>'''
+
+
 def page_vr(L, r):
     items = ""
     for n, slug in enumerate(r["works"], 1):
@@ -815,9 +859,11 @@ def page_vr(L, r):
       <h1 class="page-title">{esc(r['title'])}</h1>
       <p class="page-lede">{esc(r['intro'])}</p>
       <p class="vr__how label"><span class="vr__how-desk">Scroll to walk along the wall · Click a work to look closer</span><span class="vr__how-mob">Scroll through the room · Tap a work to look closer</span></p>
+      <p class="g3-try"><button class="btn btn--small" type="button" data-g3-toggle hidden>Walk the room in 3D</button></p>
     </div>
     {room3d(L, b, l, rt, cls="r3--hero")}
   </div>
+  {gallery3d(L, r)}
   <div class="vr__track">
     <div class="vr__stage">
       <div class="vr__wall">
@@ -835,7 +881,7 @@ def page_vr(L, r):
   </div>
 </section>'''
     return layout(L, title=f"{r['title']} — Viewing Room", description=r["intro"], body=body, section="viewing-room",
-                  canonical=abs_url("viewing-room/" + r["slug"]), scripts=["js/viewing-room.js"], body_class="page-vr")
+                  canonical=abs_url("viewing-room/" + r["slug"]), scripts=["js/viewing-room.js"], modules=["js/gallery3d.js"], body_class="page-vr")
 
 
 def cycle_attr(L, key):
