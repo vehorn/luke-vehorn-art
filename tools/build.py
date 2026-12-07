@@ -298,7 +298,7 @@ def signup_form():
   <input type="hidden" name="access_key" value="{esc(key)}">
   <input type="hidden" name="subject" value="Studio notes signup — lukevehorn.com">
   <input type="hidden" name="from_name" value="lukevehorn.com">
-  <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off">
+  <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
   <label class="visually-hidden" for="signup-email">Email address</label>
   <div class="signup__row">
     <input id="signup-email" type="email" name="email" placeholder="Email address" autocomplete="email" required>
@@ -973,7 +973,7 @@ def page_contact(L):
     <input type="hidden" name="access_key" value="{esc(key)}">
     <input type="hidden" name="subject" value="New inquiry — lukevehorn.com">
     <input type="hidden" name="from_name" value="lukevehorn.com">
-    <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off">
+    <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="field"><label for="c-name">Name</label><input id="c-name" name="name" autocomplete="name" required></div>
     <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required></div>
     <div class="field"><label for="c-type">About</label><select id="c-type" name="inquiry">{options}</select></div>
