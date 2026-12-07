@@ -2,24 +2,38 @@
 
 > Luke Vehorn is a Charleston-based painter and woodblock printmaker focused on portraiture and the figure. Born in the US and raised in South Africa, he helped found Redux Contemporary Art Center and showed in both countries through the 2000s. After a decade spent raising his sons, he has returned to the studio.
 
-Luke Vehorn's portfolio site: paintings, woodblock prints and mezzotints (intaglio), with an online viewing room and step-by-step process pages. Prices are shown only for print editions; other works are by inquiry.
+Luke Vehorn's portfolio site: oil paintings, woodblock prints and mezzotints (intaglio), mostly portraits and the figure, with an online viewing room, step-by-step process pages and portrait commissions. Prices are shown only for print editions; other works are by inquiry through the contact page.
+
+- Name: Luke Vehorn
+- Work: painter and printmaker (oil painting, woodblock / reduction woodcut, mezzotint)
+- Based in: Charleston, South Carolina, USA
+- Education: BA, Studio Art, College of Charleston
+- Founding member of Redux Contemporary Art Center, Charleston
+- Award: President's Choice Award, Halsey Institute of Contemporary Art
+- Also: founder and painter of Heron & Heir (https://heronandheir.com/), commissioned still-life portraits in oil
 
 ## Pages
+- [Home](https://lukevehorn.com/)
 - [Work](https://lukevehorn.com/work): all work by medium
 - [Paintings](https://lukevehorn.com/work/painting): Oil on canvas, panel and paper. Portraits and figures built from loose, layered strokes.
 - [Woodblock Prints](https://lukevehorn.com/work/woodblock): Relief prints cut by hand into wood, inked and printed one sheet at a time.
 - [Mezzotints](https://lukevehorn.com/work/intaglio): Mezzotints on copper. Every plate is rocked by hand, then scraped from dark into light.
-- [Viewing Room](https://lukevehorn.com/viewing-room): shows and new work at true scale
-- [Process: Mezzotint](https://lukevehorn.com/process/mezzotint)
-- [Process: Woodblock](https://lukevehorn.com/process/woodblock)
-- [About](https://lukevehorn.com/about)
-- [CV](https://lukevehorn.com/cv)
-- [Commissions](https://lukevehorn.com/commissions)
-- [Contact](https://lukevehorn.com/contact)
+- [Viewing Room](https://lukevehorn.com/viewing-room): shows and new work hung at true scale, in 3D
+- [Process: Mezzotint](https://lukevehorn.com/process/mezzotint): Mezzotint is printmaking in reverse. The copper plate is roughened until it would print solid black, and the image is made by smoothing light back into it. It is slow, quiet work, and the reason the prints have their soft, velvety dark.
+- [Process: Woodblock](https://lukevehorn.com/process/woodblock): A woodblock print is carved away rather than drawn. Everything that should stay white is cut out of the block; what is left standing takes the ink.
+- [About](https://lukevehorn.com/about): biography
+- [CV](https://lukevehorn.com/cv): education, exhibitions and awards
+- [Commissions](https://lukevehorn.com/commissions): portrait commissions in oil, woodblock and mezzotint
+- [Contact](https://lukevehorn.com/contact): inquiries about work, prints, commissions or press
 
 ## Current edition
 - [Mr Murray](https://lukevehorn.com/work/woodblock/mr-murray): Woodblock print, 14 × 11 in, edition of 25, $200
 
+## Optional
+- [Full text](https://lukevehorn.com/llms-full.txt): biography and every work with medium and size
+
 ## Elsewhere
 - Instagram: https://www.instagram.com/lukevehornart/
-- Heron & Heir (Luke's commissioned still-life studio): https://heronandheir.com
+- Facebook: https://www.facebook.com/lukevehorn
+- Pinterest: https://www.pinterest.com/lukevehorn/
+- Heron & Heir (Luke's commissioned still-life studio): https://heronandheir.com/

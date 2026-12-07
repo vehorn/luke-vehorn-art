@@ -2,23 +2,560 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/artwork/3364049-(.*)",
+      "destination": "/work/painting/humor-nelson-mandela",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2170633-(.*)",
+      "destination": "/work/painting/i-aint-mad-at-cha",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2061005-(.*)",
+      "destination": "/work/painting/im-just-a-girl",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364003-(.*)",
+      "destination": "/work/painting/diamonds-on-the-soles-of-her-shoes",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364005-(.*)",
+      "destination": "/work/painting/i-know-what-i-know",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364009-(.*)",
+      "destination": "/work/painting/gumboots",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3802435-(.*)",
+      "destination": "/work/painting/bill",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364034-(.*)",
+      "destination": "/work/painting/tide",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2344452-(.*)",
+      "destination": "/work/painting/king-benedict",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2445281-(.*)",
+      "destination": "/work/painting/time-nor-tide",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1683207-(.*)",
+      "destination": "/work/painting/this-time-last-year",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1002999-(.*)",
+      "destination": "/work/painting/boetie-and-bon",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3802397-(.*)",
+      "destination": "/work/woodblock/mr-murray",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3802404-(.*)",
+      "destination": "/work/woodblock/julie",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3802402-(.*)",
+      "destination": "/work/woodblock/laura",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1123032-(.*)",
+      "destination": "/work/woodblock/a-belle",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1577126-(.*)",
+      "destination": "/work/woodblock/pedal",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1123030-(.*)",
+      "destination": "/work/woodblock/pressing-buttons",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019673-(.*)",
+      "destination": "/work/woodblock/massi",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1172120-(.*)",
+      "destination": "/work/intaglio/fabric-snipper",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1054567-(.*)",
+      "destination": "/work/intaglio/dow",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1002960-(.*)",
+      "destination": "/work/intaglio/hot-under-the-collar",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1002955-(.*)",
+      "destination": "/work/intaglio/peeling-back-the-layers",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955419-(.*)",
+      "destination": "/work/intaglio/splendid",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955418-(.*)",
+      "destination": "/work/intaglio/damn-you",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955420-(.*)",
+      "destination": "/work/intaglio/the-spencers",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955423-(.*)",
+      "destination": "/work/intaglio/blc",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955422-(.*)",
+      "destination": "/work/intaglio/bourbon-and-ginger",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955382-(.*)",
+      "destination": "/work/intaglio/with-grace",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/953413-(.*)",
+      "destination": "/work/intaglio/substitute-printmaker",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/953460-(.*)",
+      "destination": "/work/intaglio/self-portrait",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364052-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364026-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364025-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364024-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364023-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364022-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364016-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2305559-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2101833-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2061003-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2061004-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2305556-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2305562-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364010-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/3364007-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/953407-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2191870-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1309828-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1261190-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1243372-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/2936472-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003000-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003059-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003070-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003071-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003069-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003073-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1003075-(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1320635-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1320636-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1320638-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1320637-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1320639-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019600-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019605-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019611-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019614-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019616-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019617-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019618-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019619-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019620-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1019613-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1099053-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1088904-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1088901-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/1088908-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955350-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955349-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955345-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955344-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955343-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955342-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955341-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955340-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955339-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955338-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955337-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/955336-(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/artwork/(.*)",
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/home(\\.html)?",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/section/120336(.*)",
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/section/381723(.*)",
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/section/120352(.*)",
+      "destination": "/work/painting",
+      "permanent": true
+    },
+    {
+      "source": "/section/120357(.*)",
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/section/120577(.*)",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/news(\\.html)?",
+      "destination": "/cv",
+      "permanent": true
+    },
+    {
+      "source": "/section/(.*)",
+      "destination": "/work",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
       ]
     },
     {
       "source": "/assets/fonts/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/assets/img/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
     }
   ]
 }

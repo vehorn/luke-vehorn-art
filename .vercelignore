@@ -1,0 +1,5 @@
+# Source files that are not part of the website
+/tools
+/data
+/README.md
+/preview

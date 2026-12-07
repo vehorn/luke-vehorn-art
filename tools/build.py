@@ -36,9 +36,28 @@ SITE = {
     "mailerlite_form": "https://assets.mailerlite.com/jsonp/2853653/forms/206222896982394590/subscribe",
     # True once double opt-in is on in MailerLite (the thank-you then says to confirm).
     "newsletter_double_optin": True,
-    # Keep the site out of search engines until GO LIVE.
-    "noindex": True,
+    # The GO LIVE switch. While False the site carries noindex everywhere and has no
+    # robots.txt or sitemap. Set it to True (and rebuild) only when Luke says "GO LIVE":
+    # that removes noindex, writes robots.txt, sitemap.xml and the IndexNow key, and
+    # sends the *.vercel.app address to lukevehorn.com.
+    "live": False,
+    # Site-ownership tags. Google: the tag from the old OtherPeoplesPixels site, kept so
+    # that Search Console property (and its history) stays verified after the move.
+    # Bing and Pinterest: paste the codes here when Luke claims the site.
+    "verify": {
+        "google-site-verification": ["VlGxDpL18Rxzy5LXmaom32_f6MLk1tpM22stZESYa1E"],
+        "msvalidate.01": [],
+        "p:domain_verify": [],
+    },
+    # IndexNow (Bing, Yandex, Seznam, Naver): lets the site announce new and changed pages.
+    "indexnow_key": "1b70411c1cea17ff41a335ba635c23be",
 }
+
+# One identity for Luke across his sites, so search engines and AI tools join them up.
+# heronandheir.com describes the same Luke Vehorn and points back here.
+ID_PERSON = SITE["domain"] + "/#luke-vehorn"
+ID_SITE = SITE["domain"] + "/#website"
+ID_HERON = "https://heronandheir.com/#business"
 
 D = json.loads((ROOT / "data/works.json").read_text())
 P = json.loads((ROOT / "data/process.json").read_text())
@@ -139,7 +158,7 @@ class Linker:
 
 
 def abs_url(target):
-    return SITE["domain"] + ("/" + target.strip("/") if target.strip("/") else "")
+    return SITE["domain"] + "/" + target.strip("/")
 
 
 # ---------------------------------------------------------------- helpers
@@ -164,8 +183,11 @@ def work_path(w):
     return f"work/{w['medium']}/{w['slug']}"
 
 
+SUBJECT_NOUN = {"portrait": "portrait", "figure": "figure study", "other": "print"}
+
+
 def alt_text(w):
-    subj = {"portrait": "portrait", "figure": "figure study", "other": "print"}[w["subject"]]
+    subj = SUBJECT_NOUN[w["subject"]]
     return f"{w['title']}, {w['technique'].lower()} {subj} by Luke Vehorn"
 
 
@@ -263,13 +285,25 @@ def intro_overlay():
 NAV = [("work", "Work"), ("viewing-room", "Viewing Room"), ("process", "Process"), ("about", "About"), ("contact", "Contact")]
 
 
-def layout(L, *, title, description, body, section="", canonical, og_image=None, og_type="website", jsonld=None, scripts=(), modules=(), body_class="", hide_intro=False):
-    full_title = f"{title} — {SITE['name']}" if title != SITE["name"] else f"{SITE['name']} — {SITE['tagline']}"
-    og_image = og_image or abs_url("assets/img/studio/luke-vehorn-studio-press.jpg")
+STUDIO_JPG = "assets/img/studio/luke-vehorn-studio-press.jpg"
+STUDIO_ALT = "The etching press in Luke Vehorn's print studio, with VEHORN lettered in reverse in the foreground"
+
+
+def layout(L, *, title, description, body, section="", canonical, page_title=None, og_image=None, og_alt=None, og_type="website",
+           page_type="WebPage", main=None, about_luke=False, trail=None, ld=(), scripts=(), modules=(), body_class="", hide_intro=False):
+    full_title = page_title or (f"{title} — {SITE['name']}" if title != SITE["name"] else f"{SITE['name']} — {SITE['tagline']}")
+    og_image = og_image or STUDIO_JPG
+    og_alt = og_alt or STUDIO_ALT
+    ow, oh = jpeg_size(ROOT / og_image)
     nav = "".join(
         f'<li><a href="{L.href(t)}"{" aria-current=\"page\"" if section == t else ""}>{n}</a></li>' for t, n in NAV)
-    robots = '<meta name="robots" content="noindex, nofollow">' if SITE["noindex"] else '<meta name="robots" content="index, follow, max-image-preview:large">'
-    ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
+    robots = ('<meta name="robots" content="index, follow, max-image-preview:large">' if SITE["live"]
+              else '<meta name="robots" content="noindex, nofollow">')
+    verify = "".join(f'<meta name="{k}" content="{esc(v)}">\n' for k, vs in SITE["verify"].items() for v in vs)
+    rel_me = "".join(f'<link rel="me" href="{u}">\n' for _, _, u in socials())
+    graph = page_graph(canonical=canonical, name=full_title, description=description, page_type=page_type, main=main,
+                       about_luke=about_luke, trail=trail, image=og_image, image_alt=og_alt, extra=ld)
+    ld = f'<script type="application/ld+json">{ld_json(graph)}</script>'
     extra = "".join(f'<script src="{L.asset(s)}" defer></script>' for s in scripts)
     extra += "".join(f'<script type="module" src="{L.asset(s)}"></script>' for s in modules)
     intro = "" if hide_intro else intro_overlay()
@@ -282,15 +316,21 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(full_title)}</title>
 <meta name="description" content="{esc(description)}">
+<meta name="author" content="Luke Vehorn">
 {robots}
 <link rel="canonical" href="{canonical}">
-<meta property="og:site_name" content="{SITE['name']}">
+{verify}{rel_me}<meta property="og:site_name" content="{SITE['name']}">
+<meta property="og:locale" content="en_US">
 <meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{og_image}">
+<meta property="og:image" content="{abs_url(og_image)}">
+<meta property="og:image:width" content="{ow}">
+<meta property="og:image:height" content="{oh}">
+<meta property="og:image:alt" content="{esc(og_alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="{esc(og_alt)}">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{L.asset('assets/img/favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{L.asset('assets/img/favicon-32.png')}" sizes="32x32" type="image/png">
@@ -378,33 +418,164 @@ def signup_form():
 </form>'''
 
 
-def person_ld():
-    return {
-        "@context": "https://schema.org", "@type": "Person", "name": "Luke Vehorn",
-        "url": SITE["domain"], "jobTitle": "Painter and printmaker",
-        "address": {"@type": "PostalAddress", "addressLocality": "Charleston", "addressRegion": "SC", "addressCountry": "US"},
-        "alumniOf": {"@type": "CollegeOrUniversity", "name": "College of Charleston"},
-        "sameAs": [u for _, _, u in socials()] + [SITE["heron"]],
-    }
+# ---------------------------------------------------------------- structured data (schema.org JSON-LD)
+# Every page carries one @graph: the website, Luke himself, Heron & Heir, the page, its
+# breadcrumb trail and whatever the page is about (an artwork, a collection, a process).
+# Everything here is also visible on the site; nothing is claimed only to machines.
+
+def jpeg_size(path):
+    """Width and height of a JPEG, read from its header (no image library needed)."""
+    data = Path(path).read_bytes()
+    i = 2
+    while i < len(data):
+        while data[i] == 0xFF:
+            i += 1
+        kind, seg = data[i], int.from_bytes(data[i + 1:i + 3], "big")
+        if kind in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(data[i + 6:i + 8], "big"), int.from_bytes(data[i + 4:i + 6], "big")
+        i += 1 + seg
+    raise ValueError(f"no JPEG size in {path}")
 
 
-def work_ld(w):
-    m = IMG["work"][w["slug"]]
-    d = {
-        "@context": "https://schema.org", "@type": "VisualArtwork", "name": w["title"],
-        "url": abs_url(work_path(w)), "image": abs_url(f"assets/img/work/{m['jpg']}"),
-        "artform": {"painting": "Painting", "woodblock": "Woodblock print", "intaglio": "Mezzotint"}[w["medium"]],
-        "artMedium": w["technique"],
-        "creator": {"@type": "Person", "name": "Luke Vehorn", "url": SITE["domain"]},
-    }
-    if w.get("h"):
-        d["height"] = {"@type": "Distance", "name": f"{fmt_in(w['h'])} in"}
-        d["width"] = {"@type": "Distance", "name": f"{fmt_in(w['w'])} in"}
-    if w.get("edition"):
-        d["artEdition"] = w["edition"]["size"]
-        d["offers"] = {"@type": "Offer", "price": w["edition"]["price"], "priceCurrency": "USD",
-                       "availability": "https://schema.org/InStock" if w["edition"]["available"] else "https://schema.org/SoldOut"}
+def ld_json(d):
+    # "</" would end the <script> early; JSON allows the escaped form.
+    return json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def ref(i):
+    return {"@id": i}
+
+
+def image_node(path, alt, caption=None, about=None):
+    w, h = jpeg_size(ROOT / path)
+    url = abs_url(path)
+    d = {"@type": "ImageObject", "@id": url, "url": url, "contentUrl": url, "width": w, "height": h,
+         "description": alt, "creator": ref(ID_PERSON), "creditText": "Luke Vehorn",
+         "copyrightHolder": ref(ID_PERSON), "copyrightNotice": "© Luke Vehorn"}
+    if caption:
+        d["caption"] = caption
+    if about:
+        d["about"] = about
     return d
+
+
+def person_node():
+    return {
+        "@type": "Person", "@id": ID_PERSON, "name": "Luke Vehorn", "url": SITE["domain"] + "/",
+        "jobTitle": "Painter and printmaker",
+        "description": bio_short(),
+        "knowsAbout": ["Portrait painting", "Figure painting", "Oil painting", "Woodblock printmaking",
+                       "Reduction woodcut", "Mezzotint", "Intaglio printmaking", "Relief printmaking"],
+        "workLocation": {"@type": "Place", "address": {"@type": "PostalAddress", "addressLocality": "Charleston",
+                                                         "addressRegion": "SC", "addressCountry": "US"}},
+        "homeLocation": {"@type": "Place", "name": "Charleston, South Carolina"},
+        "alumniOf": [
+            {"@type": "CollegeOrUniversity", "name": "College of Charleston",
+             "sameAs": "https://en.wikipedia.org/wiki/College_of_Charleston"},
+            {"@type": "EducationalOrganization", "name": "Queen's College",
+             "address": {"@type": "PostalAddress", "addressCountry": "ZA"}},
+        ],
+        "hasCredential": {"@type": "EducationalOccupationalCredential", "credentialCategory": "degree",
+                          "name": "BA, Studio Art", "recognizedBy": {"@type": "CollegeOrUniversity", "name": "College of Charleston"}},
+        "award": "President's Choice Award, Halsey Institute of Contemporary Art",
+        "affiliation": {"@type": "ArtGallery", "name": "Redux Contemporary Art Center", "url": "https://reduxstudios.org/",
+                        "address": {"@type": "PostalAddress", "addressLocality": "Charleston", "addressRegion": "SC", "addressCountry": "US"}},
+        "worksFor": ref(ID_HERON),
+        "sameAs": [u for _, _, u in socials()],
+    }
+
+
+def heron_node():
+    # Matches the description heronandheir.com gives of itself (same @id), so both sites
+    # name one business with Luke as its founder.
+    return {
+        "@type": "ProfessionalService", "@id": ID_HERON, "name": "Heron & Heir", "alternateName": "Heron and Heir",
+        "url": SITE["heron"] + "/",
+        "description": "Commissioned still-life portraits in oil of the objects that stand for the men in his clients' lives, painted by Luke Vehorn.",
+        "founder": ref(ID_PERSON),
+        "address": {"@type": "PostalAddress", "addressLocality": "Charleston", "addressRegion": "SC", "addressCountry": "US"},
+    }
+
+
+def website_node():
+    return {
+        "@type": "WebSite", "@id": ID_SITE, "url": SITE["domain"] + "/", "name": SITE["name"],
+        "alternateName": ["lukevehorn.com", "Luke Vehorn Art"], "description": SITE["description"],
+        "inLanguage": "en-US", "publisher": ref(ID_PERSON), "author": ref(ID_PERSON), "copyrightHolder": ref(ID_PERSON),
+    }
+
+
+def page_graph(*, canonical, name, description, page_type, main, about_luke, trail, image, image_alt, extra):
+    page_id = canonical + "#webpage"
+    page = {"@type": page_type, "@id": page_id, "url": canonical, "name": name, "description": description,
+            "isPartOf": ref(ID_SITE), "inLanguage": "en-US", "primaryImageOfPage": ref(abs_url(image))}
+    if about_luke:
+        page["about"] = ref(ID_PERSON)
+    if main:
+        page["mainEntity"] = main
+    nodes = [website_node(), person_node(), heron_node(), page]
+    if trail:
+        items = [("", "Home")] + [(t if t is not None else canonical, n) for t, n in trail]
+        page["breadcrumb"] = ref(canonical + "#breadcrumb")
+        nodes.append({"@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": n, "item": t if t.startswith("http") else abs_url(t)}
+            for i, (t, n) in enumerate(items, 1)]})
+    # the page's main image, unless an extra node already describes it
+    if not any(isinstance(x, dict) and x.get("@id") == abs_url(image) for x in extra):
+        nodes.append(image_node(image, image_alt))
+    nodes.extend(extra)
+    return {"@context": "https://schema.org", "@graph": nodes}
+
+
+ARTFORM = {"painting": "Painting", "woodblock": "Print", "intaglio": "Print"}
+
+
+def artwork_id(w):
+    return abs_url(work_path(w)) + "#artwork"
+
+
+def work_node(w):
+    m = IMG["work"][w["slug"]]
+    t = w["technique"]
+    d = {
+        "@type": "VisualArtwork", "@id": artwork_id(w), "name": w["title"], "url": abs_url(work_path(w)),
+        "description": f"{t} by Luke Vehorn" + (f", {size_short(w)}" if w.get("h") else "") + ".",
+        "image": ref(abs_url(f"assets/img/work/{m['jpg']}")),
+        "creator": ref(ID_PERSON), "copyrightHolder": ref(ID_PERSON), "copyrightNotice": "© Luke Vehorn",
+        "artform": ARTFORM[w["medium"]],
+        "genre": {"portrait": "Portrait", "figure": "Figure"}.get(w["subject"], "Printmaking"),
+        "isPartOf": ref(abs_url("work/" + w["medium"]) + "#webpage"),
+        "mainEntityOfPage": ref(abs_url(work_path(w)) + "#webpage"),
+    }
+    if t.startswith("Oil"):
+        medium, _, surface = t.partition(" on ")
+        d["artMedium"] = medium.replace("Oil", "Oil paint", 1)
+        d["artworkSurface"] = surface.capitalize()
+    else:
+        d["artMedium"] = t
+        d["artworkSurface"] = "Paper"
+    if w.get("h"):
+        q = lambda v: {"@type": "QuantitativeValue", "value": v, "unitCode": "INH", "unitText": "in"}
+        d["height"], d["width"] = q(w["h"]), q(w["w"])
+    if w.get("edition"):
+        e = w["edition"]
+        d["artEdition"] = e["size"]
+        d["offers"] = {"@type": "Offer", "url": abs_url(work_path(w)), "price": e["price"], "priceCurrency": "USD",
+                       "availability": "https://schema.org/InStock" if e["available"] else "https://schema.org/SoldOut",
+                       "seller": ref(ID_PERSON)}
+    return d
+
+
+def work_image_node(w):
+    m = IMG["work"][w["slug"]]
+    return image_node(f"assets/img/work/{m['jpg']}", alt_text(w), caption=f"{w['title']}. {w['technique']}" +
+                      (f", {size_short(w)}." if w.get("h") else "."), about=ref(artwork_id(w)))
+
+
+def item_list(url, name, works):
+    return {"@type": "ItemList", "@id": url + "#works", "name": name, "numberOfItems": len(works),
+            "itemListElement": [{"@type": "ListItem", "position": i, "url": abs_url(work_path(w)), "name": w["title"]}
+                                for i, w in enumerate(works, 1)]}
 
 
 def crumbs(L, items):
@@ -617,8 +788,7 @@ def page_home(L):
 </section>
 '''
     return layout(L, title=SITE["name"], description=SITE["description"], body=body, canonical=abs_url(""),
-                  jsonld=[person_ld(), {"@context": "https://schema.org", "@type": "WebSite", "name": SITE["name"], "url": SITE["domain"]}],
-                  body_class="page-home")
+                  main=ref(ID_PERSON), about_luke=True, body_class="page-home")
 
 
 def page_work_index(L):
@@ -628,7 +798,10 @@ def page_work_index(L):
   <p class="page-lede">Portraits and figures across three media. Everything here is selected; the full archive and works in progress are on <a class="text-link" href="{SITE['instagram']}" rel="me noopener" target="_blank">Instagram</a>.</p>
 </section>
 <section class="section section--tight">{work_browser(L, WORKS)}</section>'''
-    return layout(L, title="Work", description="Paintings, woodblock prints and mezzotints by Luke Vehorn: portraits and the figure.", body=body, section="work", canonical=abs_url("work"))
+    url = abs_url("work")
+    return layout(L, title="Work", description="Paintings, woodblock prints and mezzotints by Luke Vehorn: portraits and the figure.", body=body, section="work", canonical=url,
+                  page_type="CollectionPage", about_luke=True, main=ref(url + "#works"), trail=[(None, "Work")],
+                  ld=[item_list(url, "Work by Luke Vehorn", WORKS)])
 
 
 def page_medium(L, k):
@@ -646,8 +819,12 @@ def page_medium(L, k):
 </section>
 <section class="section section--tight">{work_browser(L, ws, k)}</section>
 <section class="section section--tight">{next_medium_band(L, k)}</section>'''
+    url = abs_url("work/" + k)
     return layout(L, title=MEDIA[k]["plural"], description=f"{MEDIA[k]['plural']} by Luke Vehorn. {MEDIA[k]['blurb']}", body=body, section="work",
-                  canonical=abs_url("work/" + k))
+                  canonical=url, page_title=f"{MEDIA[k]['plural']} by Luke Vehorn", page_type="CollectionPage", about_luke=True,
+                  og_image=f"assets/img/work/{IMG['work'][ws[0]['slug']]['jpg']}", og_alt=alt_text(ws[0]),
+                  main=ref(url + "#works"), trail=[("work", "Work"), (None, MEDIA[k]["name"])],
+                  ld=[item_list(url, f"{MEDIA[k]['plural']} by Luke Vehorn", ws), work_image_node(ws[0])])
 
 
 def ar_block(L, w):
@@ -689,7 +866,10 @@ def page_artwork(L, w):
 </div>'''
     url = abs_url(work_path(w))
     img_abs = abs_url(f"assets/img/work/{m['jpg']}")
-    desc = f"{w['title']} by Luke Vehorn. {w['technique']}" + (f", {size_short(w)}." if size else ".")
+    kind = f"{w['technique'].lower()} {SUBJECT_NOUN[w['subject']]}"
+    desc = (f"{w['title']}, {'an' if kind[0] in 'aeiou' else 'a'} {kind} by Charleston painter and printmaker Luke Vehorn"
+            + (f", {size_short(w)}." if size else ".")
+            + (f" Edition of {w['edition']['size']}." if w.get("edition") else ""))
     pin = f"https://www.pinterest.com/pin/create/button/?url={html.escape(url)}&media={html.escape(img_abs)}&description={html.escape(desc)}"
     share = f'''<div class="share" aria-label="Share">
   <span class="label">Share</span>
@@ -728,8 +908,12 @@ def page_artwork(L, w):
     {pager(next_w, "next", "Next")}
   </nav>
 </article>'''
-    return layout(L, title=w["title"], description=desc, body=body, section="work", canonical=url, og_image=img_abs,
-                  og_type="article", jsonld=[work_ld(w)], scripts=["js/ar.js"], body_class="page-artwork")
+    return layout(L, title=w["title"], description=desc, body=body, section="work", canonical=url,
+                  page_title=f"{w['title']} — {w['technique']} by Luke Vehorn",
+                  og_image=f"assets/img/work/{m['jpg']}", og_alt=alt_text(w), og_type="article",
+                  page_type="ItemPage", main=ref(artwork_id(w)),
+                  trail=[("work", "Work"), ("work/" + w["medium"], MEDIA[w["medium"]]["name"]), (None, w["title"])],
+                  ld=[work_node(w), work_image_node(w)], scripts=["js/ar.js"], body_class="page-artwork")
 
 
 ROOM_IN = {"W": 240, "H": 150, "D": 300}   # the 3D gallery, in inches: 20 ft wide, 12.5 ft high, 25 ft deep
@@ -799,7 +983,8 @@ def page_vr_index(L):
   <p class="page-lede">Each room hangs a body of work at true relative scale, with wall labels, so you can see how big the pieces really are. New shows open here first.</p>
 </section>
 <section class="section section--tight"><ul class="room-cards">{cards}</ul></section>'''
-    return layout(L, title="Viewing Room", description="Luke Vehorn's online viewing rooms: shows and new work at true scale.", body=body, section="viewing-room", canonical=abs_url("viewing-room"))
+    return layout(L, title="Viewing Room", description="Luke Vehorn's online viewing rooms: shows and new work at true scale.", body=body, section="viewing-room", canonical=abs_url("viewing-room"),
+                  page_type="CollectionPage", about_luke=True, trail=[(None, "Viewing Room")])
 
 
 def gallery3d(L, r):
@@ -892,8 +1077,13 @@ def page_vr(L, r):
     <p><a class="btn" href="{L.href('contact')}">Get in touch</a> <a class="text-link" href="{L.href('work')}">Browse all work</a></p>
   </div>
 </section>'''
+    url = abs_url("viewing-room/" + r["slug"])
+    first = BY_SLUG[r["works"][0]]
     return layout(L, title=f"{r['title']} — Viewing Room", description=r["intro"], body=body, section="viewing-room",
-                  canonical=abs_url("viewing-room/" + r["slug"]), scripts=["js/viewing-room.js"], modules=["js/gallery3d.js"], body_class="page-vr")
+                  canonical=url, page_type="CollectionPage", about_luke=True, main=ref(url + "#works"),
+                  og_image=f"assets/img/work/{IMG['work'][first['slug']]['jpg']}", og_alt=alt_text(first),
+                  trail=[("viewing-room", "Viewing Room"), (None, r["title"])],
+                  ld=[item_list(url, f"{r['title']}: Luke Vehorn viewing room", [BY_SLUG[x] for x in r["works"]]), work_image_node(first)], scripts=["js/viewing-room.js"], modules=["js/gallery3d.js"], body_class="page-vr")
 
 
 def cycle_attr(L, key):
@@ -919,7 +1109,8 @@ def page_process_index(L):
     {process_card(L, 'woodblock', 'woodblock-05', 'A carved woodblock portrait with gouges and wood shavings', f'{len(P["woodblock"]["steps"])} steps', 'Making a woodblock print', esc(P['woodblock']['intro']))}
   </ul>
 </section>'''
-    return layout(L, title="Process", description="How Luke Vehorn makes mezzotints and woodblock prints, step by step.", body=body, section="process", canonical=abs_url("process"))
+    return layout(L, title="Process", description="How Luke Vehorn makes mezzotints and woodblock prints, step by step.", body=body, section="process", canonical=abs_url("process"),
+                  about_luke=True, trail=[(None, "Process")])
 
 
 def page_process(L, key):
@@ -979,11 +1170,13 @@ def page_process(L, key):
     <p>{final}<a class="btn" href="{L.href('work/' + medium)}">All {MEDIA[medium]['plural'].lower()}</a> <a class="text-link" href="{L.href('process/' + other)}">How a {P[other]['short'].lower()} is made</a></p>
   </div>
 </section>'''
-    ld = {"@context": "https://schema.org", "@type": "HowTo", "name": pr["title"], "description": pr["intro"],
+    url = abs_url("process/" + key)
+    ld = {"@type": "HowTo", "@id": url + "#howto", "name": pr["title"], "description": pr["intro"],
+          "author": ref(ID_PERSON), "mainEntityOfPage": ref(url + "#webpage"),
           "step": [{"@type": "HowToStep", "position": i + 1, "name": s["title"], "text": s["text"],
                     "image": abs_url(f"assets/img/process/{s['img']}-{IMG['process'][s['img']]['widths'][-1]}.webp")} for i, s in enumerate(pr["steps"])]}
-    return layout(L, title=pr["title"], description=pr["intro"], body=body, section="process", canonical=abs_url("process/" + key),
-                  jsonld=[ld], scripts=["js/process.js"], body_class="page-process")
+    return layout(L, title=pr["title"], description=pr["intro"], body=body, section="process", canonical=url,
+                  about_luke=True, main=ref(url + "#howto"), trail=[("process", "Process"), (None, pr["short"])], ld=[ld], scripts=["js/process.js"], body_class="page-process")
 
 
 def bio_paragraphs():
@@ -1011,7 +1204,8 @@ def page_about(L):
     <p class="about__links"><a class="btn" href="{L.href('cv')}">CV</a> <a class="text-link" href="{L.href('commissions')}">Commissions</a> <a class="text-link" href="{L.href('contact')}">Contact</a></p>
   </div>
 </section>'''
-    return layout(L, title="About", description=bio_short(), body=body, section="about", canonical=abs_url("about"), jsonld=[person_ld()])
+    return layout(L, title="About", description=bio_short(), body=body, section="about", canonical=abs_url("about"),
+                  page_type="ProfilePage", main=ref(ID_PERSON), trail=[(None, "About")])
 
 
 def bio_short():
@@ -1047,7 +1241,8 @@ def page_cv(L):
     </ul></section>
   </div>
 </section>'''
-    return layout(L, title="CV", description="CV for Luke Vehorn: education, exhibitions and awards.", body=body, section="about", canonical=abs_url("cv"))
+    return layout(L, title="CV", description="CV for Luke Vehorn: education, exhibitions and awards.", body=body, section="about", canonical=abs_url("cv"),
+                  about_luke=True, trail=[("about", "About"), (None, "CV")])
 
 
 def page_commissions(L):
@@ -1079,7 +1274,14 @@ def page_commissions(L):
   <p>Luke also paints commissioned still lifes through Heron &amp; Heir, his studio for portraits of the things that stand for the men in his clients' lives.</p>
   <a class="text-link" href="{SITE['heron']}" rel="noopener" target="_blank">Visit Heron &amp; Heir</a>
 </section>'''
-    return layout(L, title="Commissions", description="Commission a portrait from Luke Vehorn in oil, woodblock or mezzotint.", body=body, canonical=abs_url("commissions"))
+    url = abs_url("commissions")
+    service = {"@type": "Service", "@id": url + "#service", "name": "Portrait commissions", "serviceType": "Commissioned portrait",
+               "description": "Portrait commissions in oil, woodblock and mezzotint: people, families and the faces that matter to you. Price depends on size and medium.",
+               "provider": ref(ID_PERSON), "url": url,
+               "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Commissioned portraits", "itemListElement": [
+                   {"@type": "Offer", "itemOffered": {"@type": "Service", "name": f"Commissioned portrait, {m}"}} for m in ("oil painting", "woodblock print", "mezzotint")]}}
+    return layout(L, title="Commissions", description="Commission a portrait from Luke Vehorn in oil, woodblock or mezzotint.", body=body, canonical=url,
+                  page_title="Portrait commissions — Luke Vehorn", about_luke=True, main=ref(url + "#service"), trail=[(None, "Commissions")], ld=[service])
 
 
 def page_contact(L):
@@ -1108,7 +1310,8 @@ def page_contact(L):
     <div class="field field--wide"><button class="btn" type="submit">Send message</button><p class="form-status" role="status"></p></div>
   </form>
 </section>'''
-    return layout(L, title="Contact", description="Contact Luke Vehorn about artwork, prints, commissions or press.", body=body, section="contact", canonical=abs_url("contact"))
+    return layout(L, title="Contact", description="Contact Luke Vehorn about artwork, prints, commissions or press.", body=body, section="contact", canonical=abs_url("contact"),
+                  page_type="ContactPage", about_luke=True, trail=[(None, "Contact")])
 
 
 def page_404(L):
@@ -1121,21 +1324,154 @@ def page_404(L):
     return layout(L, title="Not found", description="Page not found.", body=body, canonical=abs_url(""), hide_intro=True)
 
 
-def llms_txt():
+# ---------------------------------------------------------------- files for search engines and AI tools
+def work_line(w):
+    bits = [w["technique"]] + ([size_short(w)] if w.get("h") else [])
+    if w.get("edition"):
+        e = w["edition"]
+        bits.append(f"edition of {e['size']}, ${e['price']}")
+    return f"- [{w['title']}]({abs_url(work_path(w))}): {', '.join(bits)}"
+
+
+def llms_txt(full=False):
+    """llms.txt: a plain summary of Luke and the site for AI tools (llmstxt.org).
+    llms-full.txt adds the full bio and every work. Both are rebuilt from the same
+    data as the pages, so they stay in sync with the site copy."""
     lines = ["# Luke Vehorn", "", f"> {bio_short()}", "",
-             "Luke Vehorn's portfolio site: paintings, woodblock prints and mezzotints (intaglio), with an online viewing room and step-by-step process pages. Prices are shown only for print editions; other works are by inquiry.", "",
-             "## Pages", f"- [Work]({abs_url('work')}): all work by medium",
+             "Luke Vehorn's portfolio site: oil paintings, woodblock prints and mezzotints (intaglio), mostly portraits and the figure, "
+             "with an online viewing room, step-by-step process pages and portrait commissions. Prices are shown only for print editions; "
+             "other works are by inquiry through the contact page.", "",
+             "- Name: Luke Vehorn", "- Work: painter and printmaker (oil painting, woodblock / reduction woodcut, mezzotint)",
+             "- Based in: Charleston, South Carolina, USA", "- Education: BA, Studio Art, College of Charleston",
+             "- Founding member of Redux Contemporary Art Center, Charleston",
+             "- Award: President's Choice Award, Halsey Institute of Contemporary Art",
+             f"- Also: founder and painter of Heron & Heir ({SITE['heron']}/), commissioned still-life portraits in oil", "",
+             "## Pages", f"- [Home]({abs_url('')})", f"- [Work]({abs_url('work')}): all work by medium",
              *[f"- [{MEDIA[k]['plural']}]({abs_url('work/' + k)}): {MEDIA[k]['blurb']}" for k in MEDIA_ORDER],
-             f"- [Viewing Room]({abs_url('viewing-room')}): shows and new work at true scale",
-             f"- [Process: Mezzotint]({abs_url('process/mezzotint')})", f"- [Process: Woodblock]({abs_url('process/woodblock')})",
-             f"- [About]({abs_url('about')})", f"- [CV]({abs_url('cv')})", f"- [Commissions]({abs_url('commissions')})", f"- [Contact]({abs_url('contact')})", "",
-             "## Current edition"]
-    for w in WORKS:
-        if w.get("edition"):
-            e = w["edition"]
-            lines.append(f"- [{w['title']}]({abs_url(work_path(w))}): {w['technique']}, {size_short(w)}, edition of {e['size']}, ${e['price']}")
-    lines += ["", "## Elsewhere", f"- Instagram: {SITE['instagram']}", f"- Heron & Heir (Luke's commissioned still-life studio): {SITE['heron']}", ""]
+             f"- [Viewing Room]({abs_url('viewing-room')}): shows and new work hung at true scale, in 3D",
+             f"- [Process: Mezzotint]({abs_url('process/mezzotint')}): {P['mezzotint']['intro']}",
+             f"- [Process: Woodblock]({abs_url('process/woodblock')}): {P['woodblock']['intro']}",
+             f"- [About]({abs_url('about')}): biography", f"- [CV]({abs_url('cv')}): education, exhibitions and awards",
+             f"- [Commissions]({abs_url('commissions')}): portrait commissions in oil, woodblock and mezzotint",
+             f"- [Contact]({abs_url('contact')}): inquiries about work, prints, commissions or press", ""]
+    if full:
+        lines += ["## Biography", "", *[p + "\n" for p in bio_paragraphs()]]
+        for k in MEDIA_ORDER:
+            lines += [f"## {MEDIA[k]['plural']}", "", MEDIA[k]["blurb"], ""]
+            lines += [work_line(w) for w in WORKS if w["medium"] == k] + [""]
+    else:
+        lines += ["## Current edition"] + [work_line(w) for w in WORKS if w.get("edition")] + [""]
+        lines += ["## Optional", f"- [Full text]({abs_url('llms-full.txt')}): biography and every work with medium and size", ""]
+    lines += ["## Elsewhere", *[f"- {n}: {u}" for _, n, u in socials()],
+              f"- Heron & Heir (Luke's commissioned still-life studio): {SITE['heron']}/", ""]
     return "\n".join(lines)
+
+
+# Crawlers that collect AI training data are asked to stay out (Luke's standing rule);
+# search engines, AI search and AI assistants fetching a page for someone are welcome.
+AI_TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "meta-externalagent",
+                    "CCBot", "Bytespider", "cohere-training-data-crawler", "ImagesiftBot"]
+AI_SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User"]
+
+
+def robots_txt():
+    return "\n".join([
+        "# lukevehorn.com",
+        "# Search engines and AI search tools are welcome, so Luke Vehorn's work can be found and cited.",
+        "# AI model-training crawlers are asked to stay out, to keep the artwork out of training data.",
+        "", "# AI training crawlers: not allowed",
+        *[f"User-agent: {b}" for b in AI_TRAINING_BOTS], "Disallow: /",
+        "", "# AI search and assistants (ChatGPT, Claude, Perplexity): welcome",
+        *[f"User-agent: {b}" for b in AI_SEARCH_BOTS], "Allow: /",
+        "", "# Everyone else, including Google, Bing and DuckDuckGo: welcome",
+        "User-agent: *", "Allow: /",
+        "", f"Sitemap: {abs_url('sitemap.xml')}", ""])
+
+
+def sitemap_xml(paths):
+    rows = []
+    for p in paths:
+        if p == "404":
+            continue
+        loc = abs_url("" if p == "index" else p)
+        imgs = ""
+        w = next((x for x in WORKS if work_path(x) == p), None)
+        if w:
+            jpg = abs_url(f"assets/img/work/{IMG['work'][w['slug']]['jpg']}")
+            imgs = f"\n    <image:image><image:loc>{esc(jpg)}</image:loc></image:image>"
+        elif p == "about" or p == "index":
+            imgs = f"\n    <image:image><image:loc>{abs_url(STUDIO_JPG)}</image:loc></image:image>"
+        rows.append(f"  <url>\n    <loc>{esc(loc)}</loc>{imgs}\n  </url>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+            + "\n".join(rows) + "\n</urlset>\n")
+
+
+# ---------------------------------------------------------------- old OtherPeoplesPixels addresses
+# Links and search results still point at the old site's pages. Each one is sent,
+# permanently, to the same work (or the nearest page) on the new site.
+OPP_ARTWORKS = {   # old /artwork/<id>-Title.html -> new work slug
+    "3364049": "humor-nelson-mandela", "2170633": "i-aint-mad-at-cha", "2061005": "im-just-a-girl",
+    "3364003": "diamonds-on-the-soles-of-her-shoes", "3364005": "i-know-what-i-know", "3364009": "gumboots",
+    "3802435": "bill", "3364034": "tide", "2344452": "king-benedict", "2445281": "time-nor-tide",
+    "1683207": "this-time-last-year", "1002999": "boetie-and-bon", "3802397": "mr-murray", "3802404": "julie",
+    "3802402": "laura", "1123032": "a-belle", "1577126": "pedal", "1123030": "pressing-buttons", "1019673": "massi",
+    "1172120": "fabric-snipper", "1054567": "dow", "1002960": "hot-under-the-collar", "1002955": "peeling-back-the-layers",
+    "955419": "splendid", "955418": "damn-you", "955420": "the-spencers", "955423": "blc", "955422": "bourbon-and-ginger",
+    "955382": "with-grace", "953413": "substitute-printmaker", "953460": "self-portrait",
+}
+OPP_GONE = {   # old works not on the new site -> the page for their old section
+    "work/painting": ["3364052", "3364026", "3364025", "3364024", "3364023", "3364022", "3364016", "2305559", "2101833",
+                      "2061003", "2061004", "2305556", "2305562", "3364010", "3364007",   # Faces (all oils)
+                      "953407", "2191870", "1309828", "1261190", "1243372", "2936472", "1003000", "1003059",
+                      "1003070", "1003071", "1003069", "1003073", "1003075"],                 # Painting
+    "about": ["1320635", "1320636", "1320638", "1320637", "1320639", "1019600", "1019605", "1019611", "1019614",
+              "1019616", "1019617", "1019618", "1019619", "1019620", "1019613", "1099053", "1088904", "1088901",
+              "1088908", "955350", "955349", "955345", "955344", "955343", "955342", "955341", "955340",
+              "955339", "955338", "955337", "955336"],                                       # REDUX studio photos
+}
+OPP_PAGES = [   # (old path pattern, new path)
+    ("/home(\\.html)?", "/"), ("/section/120336(.*)", "/work"), ("/section/381723(.*)", "/work"),
+    ("/section/120352(.*)", "/work/painting"), ("/section/120357(.*)", "/work"), ("/section/120577(.*)", "/about"),
+    ("/news(\\.html)?", "/cv"), ("/section/(.*)", "/work"),
+]
+
+
+def redirects():
+    r = []
+    for old, slug in OPP_ARTWORKS.items():
+        r.append((f"/artwork/{old}-(.*)", "/" + work_path(BY_SLUG[slug])))
+    for dest, ids in OPP_GONE.items():
+        r += [(f"/artwork/{old}-(.*)", "/" + dest) for old in ids]
+    r += [("/artwork/(.*)", "/work")] + OPP_PAGES
+    out = [{"source": s, "destination": d, "permanent": True} for s, d in r]
+    if SITE["live"]:
+        # the Vercel address is only a back door once the real domain is live
+        out.append({"source": "/:path*", "has": [{"type": "host", "value": "luke-vehorn-art.vercel.app"}],
+                    "destination": SITE["domain"] + "/:path*", "permanent": True})
+    return out
+
+
+def vercel_json():
+    every = [{"key": "X-Content-Type-Options", "value": "nosniff"},
+             {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
+             {"key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()"}]
+    if not SITE["live"]:
+        every.insert(0, {"key": "X-Robots-Tag", "value": "noindex, nofollow"})
+    text = [{"key": "Content-Type", "value": "text/plain; charset=utf-8"}]
+    return {
+        "$schema": "https://openapi.vercel.sh/vercel.json",
+        "cleanUrls": True,
+        "trailingSlash": False,
+        "redirects": redirects(),
+        "headers": [
+            {"source": "/(.*)", "headers": every},
+            {"source": "/llms.txt", "headers": text},
+            {"source": "/llms-full.txt", "headers": text},
+            {"source": "/assets/fonts/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
+            {"source": "/assets/img/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000"}]},
+        ],
+    }
 
 
 # ---------------------------------------------------------------- main
@@ -1162,6 +1498,16 @@ def build(out, mode):
     for k in P:
         emit("process/" + k, page_process, k)
     (out / "llms.txt").write_text(llms_txt())
+    (out / "llms-full.txt").write_text(llms_txt(full=True))
+    if mode == "clean":
+        (out / "vercel.json").write_text(json.dumps(vercel_json(), indent=2) + "\n")
+        live_files = {"robots.txt": robots_txt(), "sitemap.xml": sitemap_xml(written),
+                      SITE["indexnow_key"] + ".txt": SITE["indexnow_key"]}
+        for name, text in live_files.items():
+            if SITE["live"]:
+                (out / name).write_text(text)
+            else:
+                (out / name).unlink(missing_ok=True)   # nothing that invites crawlers before GO LIVE
     return written
 
 
