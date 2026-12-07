@@ -30,7 +30,7 @@ SITE = {
     "heron": "https://heronandheir.com",
     # Web3Forms access key. Leave empty until the @lukevehorn.com key exists;
     # the forms then explain that they are not switched on yet.
-    "web3forms_key": "",
+    "web3forms_key": "7e7b9db4-318f-4992-9298-0874c20c9b80",
     # Keep the site out of search engines until GO LIVE.
     "noindex": True,
 }

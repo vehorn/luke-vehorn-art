@@ -240,6 +240,15 @@
         const btn = $('button[type=submit]', form); btn.disabled = true;
         try {
           const data = Object.fromEntries(new FormData(form));
+          // contact form: readable labels and a subject line that says what the inquiry is about
+          if (form.classList.contains('contact-form')) {
+            const type = $('#c-type'), work = $('#c-work');
+            const about = type.selectedOptions[0].text;
+            const piece = work.value ? work.selectedOptions[0].text : '';
+            data.inquiry = about;
+            if (piece) data.artwork = piece; else delete data.artwork;
+            data.subject = `${about}${piece ? ' — ' + piece : ''} · lukevehorn.com`;
+          }
           const res = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
           const json = await res.json();
           if (!json.success) throw new Error(json.message);
