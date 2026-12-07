@@ -55,7 +55,7 @@ function start(DATA) {
 
   /* ---------- renderer ---------- */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
-  let maxPR = Math.min(devicePixelRatio, small ? 1.5 : 1.6), pr = maxPR;
+  let pr = Math.min(devicePixelRatio, 1.5);
   renderer.setPixelRatio(pr);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -436,7 +436,7 @@ function start(DATA) {
 
   // dwell at each station; glide between them
   const dwell = f => { const a = 0.16; if (f <= a) return 0; if (f >= 1 - a) return 1; const x = (f - a) / (1 - 2 * a); return x * x * x * (x * (x * 6 - 15) + 10); };
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), _lamp = new THREE.Vector3();
   function poseAt(s) {
     s = THREE.MathUtils.clamp(s, 0, K - 1);
     const k = Math.min(Math.floor(s), K - 2), e = dwell(s - k);
@@ -448,7 +448,10 @@ function start(DATA) {
   const headerH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 72;
   const STEP = () => Math.max(innerHeight * 0.85, 520);
   function sizeTrack() { root.style.height = `${(K - 1) * STEP() + sticky.offsetHeight}px`; }
-  const trackTop = () => root.getBoundingClientRect().top + scrollY - headerH();
+  let topCache = 0;
+  const measureTop = () => { topCache = root.getBoundingClientRect().top + scrollY - headerH(); };
+  const trackTop = () => topCache;
+  addEventListener('load', () => { measureTop(); sTarget = sFromScroll(); });
   const scrollFor = s => trackTop() + (s / (K - 1)) * (root.offsetHeight - sticky.offsetHeight);
   const sFromScroll = () => THREE.MathUtils.clamp((scrollY - trackTop()) / Math.max(1, root.offsetHeight - sticky.offsetHeight), 0, 1) * (K - 1);
   let sTarget = sFromScroll(), sNow = sTarget;
@@ -581,13 +584,13 @@ function start(DATA) {
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const q = small ? 0.35 : 0.5;
     reflectRT.setSize(Math.round(w * pr * q), Math.round(h * pr * q));
-    buildPath(); sizeTrack(); sTarget = sFromScroll(); wake();
+    buildPath(); sizeTrack(); measureTop(); sTarget = sFromScroll(); wake();
   }
   new ResizeObserver(resize).observe(sticky);
 
   /* ---------- the loop: runs only while something is changing ---------- */
   let running = false, visible = true, last = performance.now(), firstFrame = true;
-  const perf = [];
+  const perf = []; let lastDrop = 0;
   function wake() { if (!running && visible && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   new IntersectionObserver(es => { visible = es[0].isIntersecting; wake(); }).observe(root);
   document.addEventListener('visibilitychange', wake);
@@ -628,7 +631,7 @@ function start(DATA) {
         let lx = -0.55, ly = 0.6;
         if (hover === i && hoverUv && !touch) { lx = (hoverUv.x - 0.5) * 2.2; ly = (hoverUv.y - 0.5) * 2.2; }
         else if (touch && focus > 0) { const t = (now - t0) / 1000; lx = Math.cos(t * 0.6) * 1.1; ly = Math.sin(t * 0.6) * 0.8; }
-        const target = new THREE.Vector3(lx, ly, 0.45);
+        const target = _lamp.set(lx, ly, 0.45);
         u.uRake.value.lerp(target, 1 - Math.exp(-dt * 4));
         const amt = 0.16 + focus * (touch ? 0.7 : (hover === i ? 0.74 : 0.24));
         u.uRakeAmt.value += (amt - u.uRakeAmt.value) * (1 - Math.exp(-dt * 3));
@@ -643,8 +646,8 @@ function start(DATA) {
       perf.push(dt); if (perf.length > 40) perf.shift();
       if (perf.length === 40) {
         const avg = perf.reduce((a, b) => a + b, 0) / 40;
-        if (avg > 0.021 && pr > 1.0) { pr = Math.max(1.0, pr - 0.25); perf.length = 0; resize(); }
-        else if (avg < 0.0135 && pr < maxPR) { pr = Math.min(maxPR, pr + 0.25); perf.length = 0; resize(); }
+        // only ever step down, and at most every few seconds, so it never see-saws
+        if (avg > 0.022 && pr > 1.0 && now - lastDrop > 4000) { pr = Math.max(1.0, pr - 0.25); lastDrop = now; perf.length = 0; resize(); }
       }
     }
     updateHud();
