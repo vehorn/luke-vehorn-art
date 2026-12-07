@@ -306,9 +306,12 @@ function start(DATA) {
   // track rails and lamps
   const railMat = new THREE.MeshLambertMaterial({ color: 0x262626 });
   const addBox = (sx, sy, sz, mat, pos) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.copy(pos); scene.add(m); return m; };
-  addBox(0.035, 0.022, roomLen - 1.2, railMat, new THREE.Vector3(-W / 2 + 1.35, H - 0.012, (FRONT - D) / 2));
-  addBox(0.035, 0.022, roomLen - 1.2, railMat, new THREE.Vector3(W / 2 - 1.35, H - 0.012, (FRONT - D) / 2));
-  addBox(W - 2.2, 0.022, 0.035, railMat, new THREE.Vector3(0, H - 0.012, -D + 1.35));
+  const DIRECT = 1;   // layer for small things the floor reflection can do without
+  const direct = o => { o.traverse(c => c.layers.set(DIRECT)); return o; };
+  camera.layers.enable(DIRECT);
+  direct(addBox(0.035, 0.022, roomLen - 1.2, railMat, new THREE.Vector3(-W / 2 + 1.35, H - 0.012, (FRONT - D) / 2)));
+  direct(addBox(0.035, 0.022, roomLen - 1.2, railMat, new THREE.Vector3(W / 2 - 1.35, H - 0.012, (FRONT - D) / 2)));
+  direct(addBox(W - 2.2, 0.022, 0.035, railMat, new THREE.Vector3(0, H - 0.012, -D + 1.35)));
   const lampGeo = new THREE.CylinderGeometry(0.045, 0.04, 0.17, 20);
   const lensMat = new THREE.MeshBasicMaterial({ color: 0xfffbf0 });
   lights.forEach(l => {
@@ -321,7 +324,7 @@ function start(DATA) {
     // keep the stem pointing at the rail
     stem.quaternion.copy(g.quaternion.clone().invert());
     stem.position.copy(new THREE.Vector3(0, 0.11, 0).applyQuaternion(g.quaternion.clone().invert()));
-    scene.add(g);
+    scene.add(direct(g));
   });
 
   // bench in the middle of the room, with a soft contact shadow
@@ -333,7 +336,7 @@ function start(DATA) {
   const benchMat = new THREE.MeshLambertMaterial({ color: 0xf4f3ef, emissive: 0x4a4946 });
   const bench = addBox(1.6, 0.44, 0.48, benchMat, new THREE.Vector3(0, 0.22, -D / 2));
   const benchShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.9), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.45, depthWrite: false }));
-  benchShadow.rotation.x = -Math.PI / 2; benchShadow.position.set(0, 0.002, -D / 2); scene.add(benchShadow);
+  benchShadow.rotation.x = -Math.PI / 2; benchShadow.position.set(0, 0.002, -D / 2); scene.add(direct(benchShadow));
 
   /* ---------- the works ---------- */
   const loaderTex = new THREE.TextureLoader();
@@ -364,7 +367,7 @@ function start(DATA) {
     // soft shadow on the wall, a little below and behind the work
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(f.fw * 1.16 + 0.06, f.fh * 1.12 + 0.06),
       new THREE.MeshBasicMaterial({ map: wallShadowTex, transparent: true, opacity: w.medium === 'painting' ? 0.32 : 0.22, depthWrite: false }));
-    sh.position.set(0.012, -f.depth * 1.4, 0.003); g.add(sh);
+    sh.position.set(0.012, -f.depth * 1.4, 0.003); g.add(direct(sh));
 
     const mode = w.medium === 'painting' ? 0 : (w.medium === 'intaglio' ? 1 : 2);
     const iw = w.w * IN, ih = w.h * IN;
@@ -397,7 +400,7 @@ function start(DATA) {
       strip(ml, ih, -iw / 2 - ml / 2, 0); strip(ml, ih, iw / 2 + ml / 2, 0);
       const back = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), matBoard); back.position.z = 0.004; g.add(back);
       face.position.z = mz - 0.002; g.add(face);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), glassMat); glass.position.z = d - 0.004; g.add(glass);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), glassMat); glass.position.z = d - 0.004; g.add(direct(glass));
     }
 
     const url = small || w.w * w.h < 300 ? w.texSmall : w.tex;
@@ -562,7 +565,7 @@ function start(DATA) {
   }
 
   /* ---------- mirror camera for the floor reflections ---------- */
-  const mirrorCam = new THREE.PerspectiveCamera();
+  const mirrorCam = new THREE.PerspectiveCamera();   // sees layer 0 only
   const _n = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3(), _c = new THREE.Vector3(), _v = new THREE.Vector3(), _t = new THREE.Vector3(),
     _rot = new THREE.Matrix4(), _look = new THREE.Vector3(), _plane = new THREE.Plane(), _clip = new THREE.Vector4(), _q = new THREE.Vector4();
   function renderReflection() {
@@ -600,7 +603,7 @@ function start(DATA) {
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    const q = small ? 0.35 : 0.5;
+    const q = small ? 0.3 : 0.42;
     reflectRT.setSize(Math.round(w * pr * q), Math.round(h * pr * q));
     buildPath(); sizeTrack(); measureTop(); sTarget = sFromScroll(); wake();
   }

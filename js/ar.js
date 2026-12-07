@@ -33,8 +33,9 @@
     return ready;
   }
 
+  // once the viewer is ready, take the button away again if this device can't do AR after all
   new IntersectionObserver((es, io) => {
-    if (es.some(e => e.isIntersecting)) { io.disconnect(); load().catch(() => {}); }
+    if (es.some(e => e.isIntersecting)) { io.disconnect(); load().then(mv => { if (!mv.canActivateAR) box.hidden = true; }).catch(() => {}); }
   }, { rootMargin: '400px' }).observe(box);
 
   btn.addEventListener('click', async () => {
