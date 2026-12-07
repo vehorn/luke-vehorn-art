@@ -123,79 +123,91 @@ function start(DATA) {
     const outer = Math.atan(reach / dist), inner = outer * 0.55;
     return { pos, dir, cosO: Math.cos(outer), cosI: Math.cos(inner) };
   });
-  const MAXL = 16;
-  const lightU = {
-    uLPos: { value: Array.from({ length: MAXL }, (_, i) => lights[i] ? lights[i].pos : new THREE.Vector3(0, -99, 0)) },
-    uLDir: { value: Array.from({ length: MAXL }, (_, i) => lights[i] ? lights[i].dir : new THREE.Vector3(0, -1, 0)) },
-    uLCone: { value: Array.from({ length: MAXL }, (_, i) => lights[i] ? new THREE.Vector2(lights[i].cosO, lights[i].cosI) : new THREE.Vector2(1, 1)) },
-    uLCount: { value: Math.min(N, MAXL) },
-    uRoom: { value: new THREE.Vector4(W, D, FRONT, CEIL) },
-  };
-
   /* ---------- shaders ---------- */
   const NOISE = /* glsl */`
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
     float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p *= 2.03; a *= .5; } return s; }`;
-  const LIGHTING = /* glsl */`
-    #define MAXL ${MAXL}
-    uniform vec3 uLPos[MAXL]; uniform vec3 uLDir[MAXL]; uniform vec2 uLCone[MAXL]; uniform int uLCount; uniform vec4 uRoom;
-    // gallery light: soft ambient with corner occlusion, plus a pool from each track light
-    vec3 roomLight(vec3 p, vec3 n, float ambient){
-      float W = uRoom.x, D = uRoom.y, FR = uRoom.z, H = uRoom.w;
-      float ao = 1.0 - 0.24 * exp(-p.y / 0.16);
-      ao *= 1.0 - 0.16 * exp(-(H - p.y) / 0.22);
-      float dx = min(abs(p.x + W * .5), abs(p.x - W * .5));
-      float dz = min(abs(p.z + D), abs(p.z - FR));
-      float dc = abs(n.x) > .5 ? dz : (abs(n.z) > .5 ? dx : min(dx, dz));
-      ao *= 1.0 - 0.14 * exp(-dc / 0.28);
-      float add = 0.0;
-      for (int i = 0; i < MAXL; i++) {
-        if (i >= uLCount) break;
-        vec3 v = p - uLPos[i]; float d = length(v); vec3 l = v / d;
-        float cone = smoothstep(uLCone[i].x, uLCone[i].y, dot(l, uLDir[i]));
-        add += cone * max(dot(n, -l), 0.0) * 3.4 / (1.0 + 0.55 * d * d);
-      }
-      return vec3(ambient * ao + add * 0.55);
-    }`;
+  // The room's light is baked once, at load: soft ambient with corner occlusion plus a pool
+  // from every track light, stored in a small texture per surface. Walls then cost one lookup.
+  function roomLight(px, py, pz, nx, ny, nz, ambient) {
+    let ao = 1 - 0.24 * Math.exp(-py / 0.16);
+    ao *= 1 - 0.16 * Math.exp(-(CEIL - py) / 0.22);
+    const dx = Math.min(Math.abs(px + W / 2), Math.abs(px - W / 2)), dz = Math.min(Math.abs(pz + D), Math.abs(pz - FRONT));
+    const dc = Math.abs(nx) > 0.5 ? dz : (Math.abs(nz) > 0.5 ? dx : Math.min(dx, dz));
+    ao *= 1 - 0.14 * Math.exp(-dc / 0.28);
+    let add = 0;
+    for (const L of lights) {
+      const vx = px - L.pos.x, vy = py - L.pos.y, vz = pz - L.pos.z, d = Math.hypot(vx, vy, vz);
+      const lx = vx / d, ly = vy / d, lz = vz / d;
+      const c = lx * L.dir.x + ly * L.dir.y + lz * L.dir.z;
+      let cone = (c - L.cosO) / (L.cosI - L.cosO); cone = cone <= 0 ? 0 : cone >= 1 ? 1 : cone * cone * (3 - 2 * cone);
+      const lam = Math.max(0, -(nx * lx + ny * ly + nz * lz));
+      add += cone * lam * 3.4 / (1 + 0.55 * d * d);
+    }
+    return ambient * ao + add * 0.55;
+  }
+  const jsNoise = (() => {
+    const h = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+    const v = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      return (h(ix, iy) * (1 - ux) + h(ix + 1, iy) * ux) * (1 - uy) + (h(ix, iy + 1) * (1 - ux) + h(ix + 1, iy + 1) * ux) * uy; };
+    return (x, y) => { let a = 0.5, t = 0; for (let i = 0; i < 4; i++) { t += a * v(x, y); x *= 2.03; y *= 2.03; a *= 0.5; } return t; };
+  })();
+  function bake(mesh, w, h, perM, ambient, floor = false) {
+    mesh.updateMatrixWorld();
+    const tw = Math.max(8, Math.round(w * perM)), th = Math.max(8, Math.round(h * perM));
+    const data = new Uint16Array(tw * th * 4);
+    const n = new THREE.Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
+    const p = new THREE.Vector3();
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      p.set(((i + 0.5) / tw - 0.5) * w, ((j + 0.5) / th - 0.5) * h, 0).applyMatrix4(mesh.matrixWorld);
+      let l = roomLight(p.x, p.y, p.z, n.x, n.y, n.z, ambient), m = 1;
+      if (floor) m = jsNoise(p.x * 0.55, p.z * 0.55) * 0.75 + jsNoise(p.x * 3.1 + 7, p.z * 3.1) * 0.25;
+      const o = (j * tw + i) * 4;
+      data[o] = THREE.DataUtils.toHalfFloat(l); data[o + 1] = THREE.DataUtils.toHalfFloat(m);
+      data[o + 2] = 0; data[o + 3] = THREE.DataUtils.toHalfFloat(1);
+    }
+    const t = new THREE.DataTexture(data, tw, th, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  }
 
-  // walls and ceiling: warm white with light pools
-  const wallMat = new THREE.ShaderMaterial({
-    uniforms: { ...lightU, uAlbedo: { value: new THREE.Color(0xf4f3ef) }, uAmb: { value: 0.86 } },
-    vertexShader: /* glsl */`varying vec3 vP; varying vec3 vN;
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`uniform vec3 uAlbedo; uniform float uAmb; varying vec3 vP; varying vec3 vN; ${NOISE} ${LIGHTING}
-      void main(){ vec3 c = uAlbedo * roomLight(vP, normalize(vN), uAmb);
+  // walls and ceiling: warm white with light pools (baked)
+  const bakedVert = /* glsl */`varying vec2 vUv; varying vec3 vP;
+    void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  const wallMaterial = (albedo) => new THREE.ShaderMaterial({
+    uniforms: { uAlbedo: { value: new THREE.Color(albedo) }, uLM: { value: null } },
+    vertexShader: bakedVert,
+    fragmentShader: /* glsl */`uniform vec3 uAlbedo; uniform sampler2D uLM; varying vec2 vUv; varying vec3 vP; ${NOISE}
+      void main(){ vec3 c = uAlbedo * texture2D(uLM, vUv).r;
         c += (hash(gl_FragCoord.xy) - .5) / 255.0;   // dither the soft gradients
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
-  const ceilMat = wallMat.clone(); ceilMat.uniforms = { ...wallMat.uniforms, uAmb: { value: 0.92 }, uAlbedo: { value: new THREE.Color(0xf6f5f2) } };
 
   // polished concrete floor with soft reflections of the room
   const reflectRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType });
   const textureMatrix = new THREE.Matrix4();
   const floorMat = new THREE.ShaderMaterial({
-    uniforms: { ...lightU, tReflect: { value: reflectRT.texture }, textureMatrix: { value: textureMatrix }, uBlur: { value: 0.012 } },
-    vertexShader: /* glsl */`uniform mat4 textureMatrix; varying vec4 vR; varying vec3 vP;
-      void main(){ vR = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */`uniform sampler2D tReflect; uniform float uBlur; varying vec4 vR; varying vec3 vP; ${NOISE} ${LIGHTING}
+    uniforms: { tReflect: { value: reflectRT.texture }, textureMatrix: { value: textureMatrix }, uBlur: { value: 0.012 }, uLM: { value: null } },
+    vertexShader: /* glsl */`uniform mat4 textureMatrix; varying vec4 vR; varying vec3 vP; varying vec2 vUv;
+      void main(){ vUv = uv; vR = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */`uniform sampler2D tReflect; uniform sampler2D uLM; uniform float uBlur; varying vec4 vR; varying vec3 vP; varying vec2 vUv; ${NOISE}
       void main(){
-        vec2 q = vP.xz;
-        float mottle = fbm(q * 0.55) * 0.6 + vnoise(q * 3.1) * 0.25 + vnoise(q * 40.0) * 0.15;
-        vec3 base = mix(vec3(0.43, 0.42, 0.40), vec3(0.56, 0.55, 0.52), mottle);
-        base *= roomLight(vP, vec3(0.0, 1.0, 0.0), 0.95);
+        vec4 lm = texture2D(uLM, vUv);
+        float mottle = lm.g * 0.85 + vnoise(vP.xz * 40.0) * 0.15;
+        vec3 base = mix(vec3(0.43, 0.42, 0.40), vec3(0.56, 0.55, 0.52), mottle) * lm.r;
         vec2 uv = vR.xy / vR.w;
         float r = uBlur * (0.7 + mottle);
         float j = hash(gl_FragCoord.xy) * 6.2832;
         vec3 refl = texture2D(tReflect, uv).rgb * 0.2;
-        for (int i = 0; i < 8; i++) {
-          float a = float(i) * 0.785398 + j;
-          float rr = r * (i % 2 == 0 ? 1.0 : 2.1);
-          refl += texture2D(tReflect, uv + vec2(cos(a), sin(a)) * rr).rgb * 0.1;
+        for (int i = 0; i < 4; i++) {
+          float a = float(i) * 1.5708 + j;
+          refl += texture2D(tReflect, uv + vec2(cos(a), sin(a)) * r).rgb * 0.12;
+          refl += texture2D(tReflect, uv + vec2(cos(a + 0.785), sin(a + 0.785)) * r * 2.1).rgb * 0.08;
         }
         vec3 V = normalize(cameraPosition - vP);
         float fres = 0.05 + 0.95 * pow(1.0 - max(V.y, 0.0), 5.0);
@@ -276,12 +288,18 @@ function start(DATA) {
     m.position.copy(pos); m.rotation.set(rotX, rotY, 0, 'YXZ'); scene.add(m); return m;
   };
   const roomLen = D + FRONT;
-  addPlane(roomLen, H, wallMat, new THREE.Vector3(-W / 2, H / 2, (FRONT - D) / 2), Math.PI / 2);     // left
-  addPlane(roomLen, H, wallMat, new THREE.Vector3(W / 2, H / 2, (FRONT - D) / 2), -Math.PI / 2);     // right
-  addPlane(W, H, wallMat, new THREE.Vector3(0, H / 2, -D));                                           // back
-  addPlane(W, H, wallMat, new THREE.Vector3(0, H / 2, FRONT), Math.PI);                               // front
-  addPlane(W, roomLen, ceilMat, new THREE.Vector3(0, H, (FRONT - D) / 2), 0, Math.PI / 2);           // ceiling
-  const floor = addPlane(W, roomLen, floorMat, new THREE.Vector3(0, 0, (FRONT - D) / 2), 0, -Math.PI / 2);
+  const surface = (w, h, mat, pos, rotY, rotX, perM, ambient, isFloor) => {
+    const m = addPlane(w, h, mat, pos, rotY, rotX);
+    mat.uniforms.uLM.value = bake(m, w, h, perM, ambient, isFloor);
+    return m;
+  };
+  const lmRes = small ? 22 : 36;   // lightmap texels per metre
+  surface(roomLen, H, wallMaterial(0xf4f3ef), new THREE.Vector3(-W / 2, H / 2, (FRONT - D) / 2), Math.PI / 2, 0, lmRes, 0.86);   // left
+  surface(roomLen, H, wallMaterial(0xf4f3ef), new THREE.Vector3(W / 2, H / 2, (FRONT - D) / 2), -Math.PI / 2, 0, lmRes, 0.86);  // right
+  surface(W, H, wallMaterial(0xf4f3ef), new THREE.Vector3(0, H / 2, -D), 0, 0, lmRes, 0.86);                                     // back
+  surface(W, H, wallMaterial(0xf4f3ef), new THREE.Vector3(0, H / 2, FRONT), Math.PI, 0, 12, 0.86);                               // front
+  surface(W, roomLen, wallMaterial(0xf6f5f2), new THREE.Vector3(0, H, (FRONT - D) / 2), 0, Math.PI / 2, 10, 0.92);               // ceiling
+  const floor = surface(W, roomLen, floorMat, new THREE.Vector3(0, 0, (FRONT - D) / 2), 0, -Math.PI / 2, lmRes * 0.75, 0.95, true);
 
   // skirting shadow line where wall meets floor
   const dark = new THREE.MeshBasicMaterial({ color: 0x1f1f1f });
