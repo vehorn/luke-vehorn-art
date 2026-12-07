@@ -40,7 +40,7 @@ SITE = {
     # robots.txt or sitemap. Set it to True (and rebuild) only when Luke says "GO LIVE":
     # that removes noindex, writes robots.txt, sitemap.xml and the IndexNow key, and
     # sends the *.vercel.app address to lukevehorn.com.
-    "live": False,
+    "live": True,
     # Site-ownership tags. Google: the tag from the old OtherPeoplesPixels site, kept so
     # that Search Console property (and its history) stays verified after the move.
     # Bing and Pinterest: paste the codes here when Luke claims the site.
