@@ -186,9 +186,16 @@ def work_path(w):
 SUBJECT_NOUN = {"portrait": "portrait", "figure": "figure study", "other": "print"}
 
 
+def kind_text(w):
+    """'oil on canvas portrait', 'mezzotint figure study', or just 'woodblock print' when the
+    technique already names the thing (no 'woodblock print print')."""
+    t = w["technique"].lower()
+    noun = SUBJECT_NOUN[w["subject"]]
+    return t if noun == "print" else f"{t} {noun}"
+
+
 def alt_text(w):
-    subj = SUBJECT_NOUN[w["subject"]]
-    return f"{w['title']}, {w['technique'].lower()} {subj} by Luke Vehorn"
+    return f"{w['title']}, {kind_text(w)} by Luke Vehorn"
 
 
 def picture(L, w, sizes, cls="", loading="lazy", fetchpriority=None):
@@ -866,7 +873,7 @@ def page_artwork(L, w):
 </div>'''
     url = abs_url(work_path(w))
     img_abs = abs_url(f"assets/img/work/{m['jpg']}")
-    kind = f"{w['technique'].lower()} {SUBJECT_NOUN[w['subject']]}"
+    kind = kind_text(w)
     desc = (f"{w['title']}, {'an' if kind[0] in 'aeiou' else 'a'} {kind} by Charleston painter and printmaker Luke Vehorn"
             + (f", {size_short(w)}." if size else ".")
             + (f" Edition of {w['edition']['size']}." if w.get("edition") else ""))
