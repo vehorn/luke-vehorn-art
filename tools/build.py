@@ -31,6 +31,11 @@ SITE = {
     # Web3Forms access key. Leave empty until the @lukevehorn.com key exists;
     # the forms then explain that they are not switched on yet.
     "web3forms_key": "7e7b9db4-318f-4992-9298-0874c20c9b80",
+    # MailerLite embedded form ("Studio notes") for the newsletter signup. Its
+    # reCAPTCHA must be off, because the site posts to it directly.
+    "mailerlite_form": "https://assets.mailerlite.com/jsonp/2853653/forms/206222896982394590/subscribe",
+    # True once double opt-in is on in MailerLite (the thank-you then says to confirm).
+    "newsletter_double_optin": True,
     # Keep the site out of search engines until GO LIVE.
     "noindex": True,
 }
@@ -292,16 +297,25 @@ def layout(L, *, title, description, body, section="", canonical, og_image=None,
 
 
 def signup_form():
-    key = SITE["web3forms_key"]
-    state = "" if key else ' data-off="true"'
-    return f'''<form class="signup" action="https://api.web3forms.com/submit" method="POST"{state}>
-  <input type="hidden" name="access_key" value="{esc(key)}">
-  <input type="hidden" name="subject" value="Studio notes signup — lukevehorn.com">
-  <input type="hidden" name="from_name" value="lukevehorn.com">
+    # Studio notes signup: goes to MailerLite; falls back to a Web3Forms email if no form is set
+    ml = SITE.get("mailerlite_form")
+    confirm = ' data-confirm="1"' if SITE.get("newsletter_double_optin") else ""
+    if ml:
+        action, extra, email_name = ml, ' data-provider="mailerlite"', "fields[email]"
+        hidden = ('  <input type="hidden" name="ml-submit" value="1">\n'
+                  '  <input type="hidden" name="anticsrf" value="true">')
+    else:
+        key = SITE["web3forms_key"]
+        action, extra, email_name = "https://api.web3forms.com/submit", ("" if key else ' data-off="true"'), "email"
+        hidden = (f'  <input type="hidden" name="access_key" value="{esc(key)}">\n'
+                  '  <input type="hidden" name="subject" value="Studio notes signup — lukevehorn.com">\n'
+                  '  <input type="hidden" name="from_name" value="lukevehorn.com">')
+    return f'''<form class="signup" action="{action}" method="POST"{extra}{confirm}>
+{hidden}
   <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
   <label class="visually-hidden" for="signup-email">Email address</label>
   <div class="signup__row">
-    <input id="signup-email" type="email" name="email" placeholder="Email address" autocomplete="email" required>
+    <input id="signup-email" type="email" name="{email_name}" placeholder="Email address" autocomplete="email" required>
     <button type="submit" class="btn btn--small">Join</button>
   </div>
   <p class="form-status" role="status"></p>

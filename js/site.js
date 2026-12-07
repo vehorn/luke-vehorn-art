@@ -229,16 +229,31 @@
     });
   }
 
-  /* ---------- forms (Web3Forms) ---------- */
+  /* ---------- forms (contact: Web3Forms; Studio notes: MailerLite) ---------- */
   function forms() {
     $$('form.signup, form.contact-form').forEach(form => {
       const status = $('.form-status', form);
+      const signup = form.classList.contains('signup');
+      const thanks = signup
+        ? (form.dataset.confirm ? 'Thank you. Check your inbox and confirm to join the list.' : 'Thank you. You are on the list.')
+        : 'Thank you. Your message is on its way to Luke.';
+      const done = () => { form.reset(); status.classList.add('is-ok'); status.textContent = thanks; };
       form.addEventListener('submit', async e => {
         e.preventDefault();
         if (form.dataset.off) { status.textContent = 'This form is not switched on yet.'; return; }
         status.className = 'form-status'; status.textContent = 'Sending…';
         const btn = $('button[type=submit]', form); btn.disabled = true;
         try {
+          // MailerLite takes an ordinary form post and answers with JSON
+          if (form.dataset.provider === 'mailerlite') {
+            const fd = new FormData(form);
+            if (fd.get('botcheck')) { done(); return; }   // spam trap ticked: quietly drop it
+            fd.delete('botcheck'); fd.append('ajax', '1');
+            const res = await fetch(form.action, { method: 'POST', body: new URLSearchParams(fd) });
+            const json = await res.json();
+            if (!json.success) throw new Error(json.message);
+            done(); return;
+          }
           const data = Object.fromEntries(new FormData(form));
           // contact form: readable labels and a subject line that says what the inquiry is about
           if (form.classList.contains('contact-form')) {
@@ -252,9 +267,7 @@
           const res = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
           const json = await res.json();
           if (!json.success) throw new Error(json.message);
-          form.reset();
-          status.classList.add('is-ok');
-          status.textContent = form.classList.contains('signup') ? 'Thank you. You are on the list.' : 'Thank you. Your message is on its way to Luke.';
+          done();
         } catch (err) {
           status.classList.add('is-err');
           status.textContent = 'Something went wrong. Please try again, or message the studio on Instagram.';
