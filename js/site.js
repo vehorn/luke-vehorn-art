@@ -35,22 +35,16 @@
       const dripAt = t - 180;
       const offsets = [0, 260, 90, 420];
       let end = t;
+      // each drip: the paint gathers at the letter, then runs straight down with a round end
       $$('.drip', el).forEach((g, i) => {
-        const stem = $('path', g), bead = $('circle', g);
+        const stub = $('.drip__stub', g), run = $('.drip__run', g);
         const L = +g.dataset.len;
         const delay = dripAt + (offsets[i] || 0);
-        const dur = 900 + L * 16;
-        const ease = 'cubic-bezier(.22,.65,.3,1)';
-        [stem, bead].forEach(n => { n.style.transformBox = 'fill-box'; });
-        stem.style.transformOrigin = 'top';
-        bead.style.transformOrigin = 'center';
-        stem.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: dur, delay, easing: ease, fill: 'both' });
-        bead.animate([
-          { transform: `translateY(${-L}px) scale(.4)`, opacity: 0 },
-          { transform: `translateY(${-L * 0.8}px) scale(.9)`, opacity: 1, offset: .15 },
-          { transform: 'translateY(0) scale(1)', opacity: 1 }
-        ], { duration: dur, delay, easing: ease, fill: 'both' });
-        end = Math.max(end, delay + dur);
+        const dur = 900 + L * 18;
+        stub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay, fill: 'both' });
+        run.animate([{ transform: `translateY(${-L}px)` }, { transform: 'translateY(0)' }],
+          { duration: dur, delay: delay + 160, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
+        end = Math.max(end, delay + 160 + dur);
       });
       setTimeout(finish, end + 380);
     } catch (e) { finish(); }

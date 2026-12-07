@@ -63,9 +63,57 @@ PEN = [
     "M240,71 C247,80 256,90 268,100", "M262,79 C266,60 262,30 265,6",
     "M265,6 C270,40 274,70 270,100",
 ]
-# Thin paint running from the bottom of a few letters:
-# (x, y_start, length, width at the letter, width at the tip)
-DRIPS = [(28.4, 95, 34, 4.4, 2.3), (127.3, 90, 50, 3.8, 2.0), (166.2, 96, 22, 3.2, 1.8), (270.4, 97, 38, 4.0, 2.1)]
+# Paint running from the bottom of a few letters, in the same stylised drip as the rules:
+# straight runs of even width with a round end. (x, y where it leaves the letter, length, width)
+DRIPS = [(28.6, 93, 38, 8.4), (127.2, 89, 54, 8.0), (166.2, 95, 27, 7.2), (270.6, 95, 43, 8.2)]
+
+# ---------- paint drips (stylised: straight runs with round ends, like a paint can) ----------
+# One look everywhere: a lip of paint on the line, with straight drips of even width
+# that end in a full round. Section rules get three; the menu marker is a small copy.
+RULE_DRIPS = {"w": 72, "h": 58, "band": 5.5, "width": 8.5, "fillet": 3.6,
+              "drips": [(17, 54, 0.10, 1.6), (35, 33, 0.42, 1.25), (52, 19, 0.26, 0.95)]}  # (centre x, length, delay s, duration s)
+
+
+def _f(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def drip_band_path(g):
+    """The lip of paint on the rule plus the start of each drip (flared, round-ended stubs)."""
+    W, b, w, f = g["w"] - 2, g["band"], g["width"], g["fillet"]
+    taper = 9
+    d = f"M0,0 L{_f(W)},0 C{_f(W - 3)},0 {_f(W - taper + 3)},{_f(b)} {_f(W - taper)},{_f(b)}"
+    for cx, *_ in sorted(g["drips"], reverse=True):
+        r, l = cx + w / 2, cx - w / 2
+        d += (f" L{_f(r + f)},{_f(b)} Q{_f(r)},{_f(b)} {_f(r)},{_f(b + f)}"
+              f" A{_f(w / 2)},{_f(w / 2)} 0 0 1 {_f(l)},{_f(b + f)}"
+              f" Q{_f(l)},{_f(b)} {_f(l - f)},{_f(b)}")
+    d += f" L{_f(taper)},{_f(b)} C{_f(taper - 3)},{_f(b)} 3,0 0,0 Z"
+    return d
+
+
+def drips_svg(g=RULE_DRIPS, cls="drips"):
+    """Inline drips for a section rule. Each run slides out of the lip when the heading arrives."""
+    b, w, f = g["band"], g["width"], g["fillet"]
+    stub = b + f + w / 2                    # how far the stub already reaches
+    runs = ""
+    for cx, ln, delay, dur in g["drips"]:
+        hide = ln - stub
+        runs += (f'<rect x="{_f(cx - w / 2)}" y="0" width="{_f(w)}" height="{_f(ln)}" rx="{_f(w / 2)}" '
+                 f'style="--hide:{_f(-hide)}px;--d:{delay}s;--t:{dur}s"/>')
+    return (f'<svg class="{cls}" viewBox="0 0 {g["w"]} {g["h"]}" width="{g["w"]}" height="{g["h"]}" '
+            f'aria-hidden="true" focusable="false">{runs}<path d="{drip_band_path(g)}"/></svg>')
+
+
+def drips_data_uri(g=RULE_DRIPS, fill="#2b2b2b"):
+    """The same drips, fully run, as a CSS background (menu marker)."""
+    w = g["width"]
+    runs = "".join(f"<rect x='{_f(cx - w / 2)}' y='0' width='{_f(w)}' height='{_f(ln)}' rx='{_f(w / 2)}'/>"
+                   for cx, ln, *_ in g["drips"])
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {g['w']} {g['h']}'>"
+           f"<g fill='{fill}'>{runs}<path d='{drip_band_path(g)}'/></g></svg>")
+    return "url(\"data:image/svg+xml," + svg.replace("<", "%3C").replace(">", "%3E").replace("#", "%23").replace('"', "'") + "\")"
+
 
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -190,14 +238,20 @@ def signature_svg(cls="sig", title=True):
 def intro_overlay():
     mask = "".join(f'<path class="pen" d="{d}"/>' for d in PEN)
     paths = "".join(f'<path d="{d}"/>' for d in SIG_PATHS)
-    drips = ""
-    for x, y, ln, w0, w1 in DRIPS:
-        stem = f"M{x - w0 / 2:.2f},{y} L{x - w1 / 2:.2f},{y + ln} L{x + w1 / 2:.2f},{y + ln} L{x + w0 / 2:.2f},{y} Z"
-        drips += (f'<g class="drip" data-len="{ln}"><path d="{stem}"/>'
-                  f'<circle cx="{x}" cy="{y + ln}" r="{w1 * 1.08:.2f}"/></g>')
+    drips, clips = "", ""
+    for i, (x, y, ln, w) in enumerate(DRIPS):
+        f = 0.8                                        # a slight flare where the paint leaves the letter
+        top = y - 5                                    # start inside the letter so the join is seamless
+        stub = (f"M{_f(x - w / 2 - f)},{_f(y)} Q{_f(x - w / 2)},{_f(y)} {_f(x - w / 2)},{_f(y + f)} "
+                f"A{_f(w / 2)},{_f(w / 2)} 0 0 0 {_f(x + w / 2)},{_f(y + f)} Q{_f(x + w / 2)},{_f(y)} {_f(x + w / 2 + f)},{_f(y)} "
+                f"L{_f(x + w / 2)},{_f(top)} L{_f(x - w / 2)},{_f(top)} Z")
+        clips += f'<clipPath id="dc{i}"><rect x="{_f(x - w)}" y="{_f(y)}" width="{_f(2 * w)}" height="{_f(ln + w)}"/></clipPath>'
+        drips += (f'<g class="drip" data-len="{_f(ln - f - w / 2)}"><path class="drip__stub" d="{stub}"/>'
+                  f'<g clip-path="url(#dc{i})"><rect class="drip__run" x="{_f(x - w / 2)}" y="{_f(top)}" '
+                  f'width="{_f(w)}" height="{_f(y + ln - top)}" rx="{_f(w / 2)}"/></g></g>')
     return f'''<div class="intro" aria-hidden="true">
   <svg class="intro__sig" viewBox="-4 -4 286 160">
-    <defs><mask id="pen" maskUnits="userSpaceOnUse" x="-4" y="-4" width="286" height="160">{mask}</mask></defs>
+    <defs><mask id="pen" maskUnits="userSpaceOnUse" x="-4" y="-4" width="286" height="160">{mask}</mask>{clips}</defs>
     <g class="intro__ink" mask="url(#pen)">{paths}</g>
     <g class="intro__drips">{drips}</g>
   </svg>
@@ -359,7 +413,7 @@ def crumbs(L, items):
 def section_head(L, label, title, link=None, link_text=None, hid=None, tag="h2"):
     a = f'<a class="text-link" href="{L.href(link)}">{link_text}</a>' if link else ""
     idattr = f' id="{hid}"' if hid else ""
-    return f'''<header class="chapter">
+    return f'''<header class="chapter">{drips_svg()}
   <div class="chapter__text"><p class="label">{label}</p><{tag} class="display"{idattr}>{title}</{tag}></div>
   {a}
 </header>'''
@@ -473,7 +527,7 @@ def next_medium_band(L, k):
     nk = MEDIA_ORDER[(MEDIA_ORDER.index(k) + 1) % len(MEDIA_ORDER)]
     ws = [w for w in WORKS if w["medium"] == nk][:5]
     strip = "".join(f'<li style="--r:{ratio(w):.4f}">{thumb(L, w)}</li>' for w in ws)
-    return f'''<a class="continue" href="{L.href('work/' + nk)}">
+    return f'''<a class="continue" href="{L.href('work/' + nk)}">{drips_svg()}
   <span class="label">Next</span>
   <span class="continue__title">{MEDIA[nk]['plural']} {ICONS['arrow']}</span>
   <ul class="strip" aria-hidden="true">{strip}</ul>
@@ -958,7 +1012,7 @@ def page_commissions(L):
   <ol class="commission-steps">{lis}</ol>
 </section>
 <section class="section" aria-labelledby="ex-title">
-  <div class="section__head"><h2 id="ex-title" class="display">Portraits from the studio</h2><a class="text-link" href="{L.href('work')}">All work</a></div>
+  <div class="section__head">{drips_svg()}<h2 id="ex-title" class="display">Portraits from the studio</h2><a class="text-link" href="{L.href('work')}">All work</a></div>
   <ul class="tiles">{examples}</ul>
 </section>
 <section class="band band--wall heron">
