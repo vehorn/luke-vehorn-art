@@ -55,7 +55,8 @@ function start(DATA) {
 
   /* ---------- renderer ---------- */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
+  let maxPR = Math.min(devicePixelRatio, small ? 1.5 : 1.6), pr = maxPR;
+  renderer.setPixelRatio(pr);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -136,7 +137,7 @@ function start(DATA) {
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-    float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p *= 2.03; a *= .5; } return s; }`;
+    float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p *= 2.03; a *= .5; } return s; }`;
   const LIGHTING = /* glsl */`
     #define MAXL ${MAXL}
     uniform vec3 uLPos[MAXL]; uniform vec3 uLDir[MAXL]; uniform vec2 uLCone[MAXL]; uniform int uLCount; uniform vec4 uRoom;
@@ -184,17 +185,17 @@ function start(DATA) {
     fragmentShader: /* glsl */`uniform sampler2D tReflect; uniform float uBlur; varying vec4 vR; varying vec3 vP; ${NOISE} ${LIGHTING}
       void main(){
         vec2 q = vP.xz;
-        float mottle = fbm(q * 0.55) * 0.55 + fbm(q * 3.1) * 0.3 + vnoise(q * 40.0) * 0.15;
+        float mottle = fbm(q * 0.55) * 0.6 + vnoise(q * 3.1) * 0.25 + vnoise(q * 40.0) * 0.15;
         vec3 base = mix(vec3(0.43, 0.42, 0.40), vec3(0.56, 0.55, 0.52), mottle);
         base *= roomLight(vP, vec3(0.0, 1.0, 0.0), 0.95);
         vec2 uv = vR.xy / vR.w;
-        float r = uBlur * (0.6 + fbm(q * 2.0));
-        vec3 refl = vec3(0.0);
-        refl += texture2D(tReflect, uv).rgb * 0.2;
+        float r = uBlur * (0.7 + mottle);
+        float j = hash(gl_FragCoord.xy) * 6.2832;
+        vec3 refl = texture2D(tReflect, uv).rgb * 0.2;
         for (int i = 0; i < 8; i++) {
-          float a = float(i) * 0.785398 + hash(gl_FragCoord.xy) * 0.6;
-          refl += texture2D(tReflect, uv + vec2(cos(a), sin(a)) * r).rgb * 0.06;
-          refl += texture2D(tReflect, uv + vec2(cos(a), sin(a)) * r * 2.2).rgb * 0.04;
+          float a = float(i) * 0.785398 + j;
+          float rr = r * (i % 2 == 0 ? 1.0 : 2.1);
+          refl += texture2D(tReflect, uv + vec2(cos(a), sin(a)) * rr).rgb * 0.1;
         }
         vec3 V = normalize(cameraPosition - vP);
         float fres = 0.05 + 0.95 * pow(1.0 - max(V.y, 0.0), 5.0);
@@ -575,9 +576,10 @@ function start(DATA) {
   /* ---------- sizing ---------- */
   function resize() {
     const w = sticky.clientWidth, h = sticky.clientHeight;
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    const pr = renderer.getPixelRatio(), q = small ? 0.35 : 0.5;
+    const q = small ? 0.35 : 0.5;
     reflectRT.setSize(Math.round(w * pr * q), Math.round(h * pr * q));
     buildPath(); sizeTrack(); sTarget = sFromScroll(); wake();
   }
@@ -585,6 +587,7 @@ function start(DATA) {
 
   /* ---------- the loop: runs only while something is changing ---------- */
   let running = false, visible = true, last = performance.now(), firstFrame = true;
+  const perf = [];
   function wake() { if (!running && visible && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   new IntersectionObserver(es => { visible = es[0].isIntersecting; wake(); }).observe(root);
   document.addEventListener('visibilitychange', wake);
@@ -635,6 +638,15 @@ function start(DATA) {
 
     renderReflection();
     renderer.render(scene, camera);
+    // keep it smooth: drop the resolution a step if frames run long, raise it again when there is headroom
+    if (busy) {
+      perf.push(dt); if (perf.length > 40) perf.shift();
+      if (perf.length === 40) {
+        const avg = perf.reduce((a, b) => a + b, 0) / 40;
+        if (avg > 0.021 && pr > 1.0) { pr = Math.max(1.0, pr - 0.25); perf.length = 0; resize(); }
+        else if (avg < 0.0135 && pr < maxPR) { pr = Math.min(maxPR, pr + 0.25); perf.length = 0; resize(); }
+      }
+    }
     updateHud();
     if (firstFrame) { firstFrame = false; loader && loader.classList.add('is-done'); }
     if (busy && visible && !document.hidden) requestAnimationFrame(frame); else running = false;
