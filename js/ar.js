@@ -23,7 +23,7 @@
       document.head.appendChild(s);
     }).then(() => new Promise(res => {
       const mv = document.createElement('model-viewer');
-      const attrs = { src: box.dataset.src, ar: '', 'ar-modes': 'webxr scene-viewer quick-look', 'ar-placement': 'wall',
+      const attrs = { src: box.dataset.src, ar: '', 'ar-modes': 'scene-viewer quick-look webxr', 'ar-placement': 'wall',
         'ar-scale': 'fixed', alt: `${box.dataset.title}, at its real size`, loading: 'eager', reveal: 'auto' };
       Object.entries(attrs).forEach(([k, v]) => mv.setAttribute(k, v));
       mv.className = 'ar__mv';
