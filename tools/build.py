@@ -47,7 +47,7 @@ SITE = {
     "verify": {
         "google-site-verification": ["VlGxDpL18Rxzy5LXmaom32_f6MLk1tpM22stZESYa1E"],
         "msvalidate.01": [],
-        "p:domain_verify": [],
+        "p:domain_verify": ["f1136555b57758f9f8817ed82f849d2d"],   # Pinterest, claimed 2026-12-07
     },
     # IndexNow (Bing, Yandex, Seznam, Naver): lets the site announce new and changed pages.
     "indexnow_key": "1b70411c1cea17ff41a335ba635c23be",
