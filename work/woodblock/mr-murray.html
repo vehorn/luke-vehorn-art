@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="/css/styles.css">
 <script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('lv-drip'))document.documentElement.classList.add('drip-in')}catch(e){}</script><script>try{if(!sessionStorage.getItem('lv-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('has-intro')}}catch(e){}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VisualArtwork", "name": "Mr Murray", "url": "https://lukevehorn.com/work/woodblock/mr-murray", "image": "https://lukevehorn.com/assets/img/work/luke-vehorn-mr-murray.jpg", "artform": "Woodblock print", "artMedium": "Woodblock print", "creator": {"@type": "Person", "name": "Luke Vehorn", "url": "https://lukevehorn.com"}, "height": {"@type": "Distance", "name": "14 in"}, "width": {"@type": "Distance", "name": "11 in"}, "artEdition": 25, "offers": {"@type": "Offer", "price": 200, "priceCurrency": "USD", "availability": "https://schema.org/InStock"}}</script>
-<script src="/js/site.js" defer></script>
+<script src="/js/site.js" defer></script><script src="/js/ar.js" defer></script>
 </head>
 <body class="page-artwork">
 <div class="intro" aria-hidden="true">
@@ -62,6 +62,10 @@
   <p class="price">$200</p>
   <a class="btn" href="/contact?work=mr-murray">Inquire to purchase</a>
 </div>
+      <div class="ar" data-ar data-src="/assets/models/mr-murray.glb" data-lib="/js/vendor/model-viewer.min.js" data-title="Mr Murray" hidden>
+        <button class="btn btn--ghost ar__go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v0M4 7.5 12 12l8-4.5M12 12v9"/></svg> See it on your wall</button>
+        <p class="ar__note">Opens your camera. Point it at a wall and Mr Murray appears at its real size, framed.</p>
+      </div>
       <figure class="scale">
   <svg viewBox="0 0 140 162" role="img" aria-label="Mr Murray shown to scale beside a five foot nine inch figure">
     <line x1="0" x2="140" y1="156" y2="156" stroke="#cfcfca" stroke-width="1"/>

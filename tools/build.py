@@ -210,6 +210,7 @@ ICONS = {
     "pinterest": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.2 2.5c-5.3 0-8 3.8-8 7 0 1.9.7 3.6 2.3 4.3.3.1.5 0 .6-.3l.2-.9c.1-.3 0-.4-.2-.7-.5-.6-.8-1.3-.8-2.4 0-3.1 2.3-5.8 6-5.8 3.3 0 5.1 2 5.1 4.7 0 3.5-1.6 6.5-3.9 6.5-1.3 0-2.2-1-1.9-2.3.4-1.5 1.1-3.2 1.1-4.3 0-1-.5-1.8-1.6-1.8-1.3 0-2.3 1.3-2.3 3.1 0 1.1.4 1.9.4 1.9l-1.5 6.5c-.4 1.9-.1 4.3 0 4.5 0 .1.2.2.3 0 .1-.1 1.5-1.9 2-3.6l.8-3c.4.7 1.5 1.4 2.7 1.4 3.6 0 6-3.3 6-7.6 0-3.3-2.8-6.3-7.1-6.3z"/></svg>',
     "link": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>',
     "share": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg>',
+    "cube": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v0M4 7.5 12 12l8-4.5M12 12v9"/></svg>',
     "arrow": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15m-5-5 5 5-5 5"/></svg>',
     "close": '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>',
 }
@@ -649,6 +650,16 @@ def page_medium(L, k):
                   canonical=abs_url("work/" + k))
 
 
+def ar_block(L, w):
+    """'See it on your wall': a true-size model for phones that can place it with the camera (js/ar.js)."""
+    if not (ROOT / "assets/models" / f"{w['slug']}.glb").exists():
+        return ""
+    return f'''<div class="ar" data-ar data-src="{L.asset(f"assets/models/{w['slug']}.glb")}" data-lib="{L.asset("js/vendor/model-viewer.min.js")}" data-title="{esc(w['title'])}" hidden>
+        <button class="btn btn--ghost ar__go" type="button">{ICONS['cube']} See it on your wall</button>
+        <p class="ar__note">Opens your camera. Point it at a wall and {esc(w['title'])} appears at its real size{', framed' if w['medium'] != 'painting' else ''}.</p>
+      </div>'''
+
+
 def page_artwork(L, w):
     ws = [x for x in WORKS if x["medium"] == w["medium"]]
     i = ws.index(w)
@@ -707,6 +718,7 @@ def page_artwork(L, w):
       <h1 class="artwork__title">{esc(w['title'])}</h1>
       <dl class="facts">{rows}</dl>
       {avail}
+      {ar_block(L, w)}
       {scale_svg(w)}
       {share}
     </div>
@@ -717,7 +729,7 @@ def page_artwork(L, w):
   </nav>
 </article>'''
     return layout(L, title=w["title"], description=desc, body=body, section="work", canonical=url, og_image=img_abs,
-                  og_type="article", jsonld=[work_ld(w)], body_class="page-artwork")
+                  og_type="article", jsonld=[work_ld(w)], scripts=["js/ar.js"], body_class="page-artwork")
 
 
 ROOM_IN = {"W": 240, "H": 150, "D": 300}   # the 3D gallery, in inches: 20 ft wide, 12.5 ft high, 25 ft deep
