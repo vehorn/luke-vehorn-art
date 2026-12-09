@@ -49,6 +49,7 @@ function start(DATA) {
 
   document.documentElement.classList.add('g3-on');
   root.hidden = false;
+  try { window.gtag && gtag('event', 'view_3d_room', { room: DATA.title }); } catch (e) {}
   const sticky = root.querySelector('.g3__sticky');
   const canvas = root.querySelector('.g3__canvas');
   const loader = root.querySelector('.g3__loading');

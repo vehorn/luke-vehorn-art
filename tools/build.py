@@ -49,6 +49,10 @@ SITE = {
         "msvalidate.01": [],
         "p:domain_verify": ["f1136555b57758f9f8817ed82f849d2d"],   # Pinterest, claimed 2026-12-07
     },
+    # Google Analytics 4 (property "lukevehorn.com" in the Luke Vehorn account, hello@heronandheir.com).
+    # Loads only on the real domain, never on previews; advertising features off. Visiting
+    # any page with ?notrack=1 stops counting that browser (?notrack=0 undoes it).
+    "ga4": "G-KLJ8WLW8XJ",
     # IndexNow (Bing, Yandex, Seznam, Naver): lets the site announce new and changed pages.
     "indexnow_key": "1b70411c1cea17ff41a335ba635c23be",
 }
@@ -296,6 +300,20 @@ STUDIO_JPG = "assets/img/studio/luke-vehorn-studio-press.jpg"
 STUDIO_ALT = "The etching press in Luke Vehorn's print studio, with VEHORN lettered in reverse in the foreground"
 
 
+def analytics_head():
+    """GA4, loaded only on lukevehorn.com and only for browsers that haven't opted out."""
+    if not SITE.get("ga4"):
+        return ""
+    host = SITE["domain"].split("//")[1]
+    return ('<script>(function(){var id="' + SITE["ga4"] + '",k="lv-notrack",off=false;'
+            'window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};'
+            'try{var q=location.search;if(/[?&]notrack=1(&|$)/.test(q))localStorage.setItem(k,"1");'
+            'else if(/[?&]notrack=0(&|$)/.test(q))localStorage.removeItem(k);off=localStorage.getItem(k)==="1"}catch(e){}'
+            'if(off||location.hostname!=="' + host + '")return;'
+            'var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+id;document.head.appendChild(s);'
+            'gtag("js",new Date());gtag("config",id,{allow_google_signals:false,allow_ad_personalization_signals:false})})();</script>')
+
+
 def layout(L, *, title, description, body, section="", canonical, page_title=None, og_image=None, og_alt=None, og_type="website",
            page_type="WebPage", main=None, about_luke=False, trail=None, ld=(), scripts=(), modules=(), body_class="", hide_intro=False):
     full_title = page_title or (f"{title} — {SITE['name']}" if title != SITE["name"] else f"{SITE['name']} — {SITE['tagline']}")
@@ -345,7 +363,7 @@ def layout(L, *, title, description, body, section="", canonical, page_title=Non
 <link rel="preload" href="{L.asset('assets/fonts/schibsted-grotesk-latin-wght-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{L.asset('assets/fonts/ibm-plex-mono-latin-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{L.asset('css/styles.css')}">
-{intro_boot}
+{intro_boot}{analytics_head()}
 {ld}
 <script src="{L.asset('js/site.js')}" defer></script>{extra}
 </head>
@@ -387,7 +405,7 @@ def layout(L, *, title, description, body, section="", canonical, page_title=Non
   </div>
   <div class="site-footer__base">
     <a class="brand brand--footer" href="{L.href('')}">{signature_svg(title=False)}</a>
-    <p>© {year} Luke Vehorn. Charleston, South Carolina. All artwork images are the property of the artist.</p>
+    <p>© {year} Luke Vehorn. Charleston, South Carolina. All artwork images are the property of the artist.<br>Visits are counted with Google Analytics, with its advertising features off. <a href="{L.href('privacy')}">Privacy</a></p>
   </div>
 </footer>
 <dialog class="lightbox" aria-label="Artwork viewer">
@@ -1220,6 +1238,35 @@ def bio_short():
     return md.split("## Short version", 1)[1].strip().split("\n\n")[0].strip()
 
 
+def page_privacy(L):
+    body = f'''<section class="cv privacy">
+  <div class="page-head">
+    {crumbs(L, [(None, "Privacy")])}
+    <h1 class="page-title">Privacy</h1>
+    <p class="page-lede">What this site collects and why: anonymous visit statistics, and only what you choose to send.</p>
+  </div>
+  <div class="cv__grid prose">
+    <section><h2 class="label">Visit statistics</h2>
+      <p>This site uses Google Analytics to count visits: which pages are viewed, how people found the site, the kind of device and browser used, and the country or city a visit comes from. It sets cookies so a returning visitor isn't counted as a new one.</p>
+      <p>Google uses your IP address only briefly, to work out that rough location and to filter out spam, and does not store it. Google's advertising features are switched off, so nothing collected here is used to show you ads.</p>
+      <p>To opt out on every site, install <a class="text-link" href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">Google's opt-out browser add-on</a> or turn on your browser's tracking protection.</p>
+    </section>
+    <section><h2 class="label">Messages</h2>
+      <p>When you use the contact form, your name, email address and message are sent to Luke by email through the form service Web3Forms. They are used only to reply to you.</p>
+    </section>
+    <section><h2 class="label">Studio notes</h2>
+      <p>If you join the newsletter, your email address is kept with MailerLite and used only to send Studio notes. Every email has an unsubscribe link.</p>
+    </section>
+    <section><h2 class="label">Nothing else</h2>
+      <p>Your information is never sold or shared for marketing. Questions about any of this? <a class="text-link" href="{L.href('contact')}">Get in touch</a>.</p>
+      <p class="page-note">Last updated December 9, 2026.</p>
+    </section>
+  </div>
+</section>'''
+    return layout(L, title="Privacy", description="What lukevehorn.com collects: anonymous visit statistics through Google Analytics, and only what you choose to send.",
+                  body=body, canonical=abs_url("privacy"), trail=[(None, "Privacy")])
+
+
 def page_cv(L):
     body = f'''<section class="cv">
   <div class="page-head">
@@ -1484,7 +1531,7 @@ def vercel_json():
 # ---------------------------------------------------------------- main
 def build(out, mode):
     pages = {"index": page_home, "work": page_work_index, "viewing-room": page_vr_index, "process": page_process_index,
-             "about": page_about, "cv": page_cv, "commissions": page_commissions, "contact": page_contact, "404": page_404}
+             "about": page_about, "cv": page_cv, "commissions": page_commissions, "contact": page_contact, "privacy": page_privacy, "404": page_404}
     written = []
 
     def emit(path, fn, *args):

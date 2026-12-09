@@ -441,6 +441,13 @@ form[data-off] input:not([type=hidden]), form[data-off] select, form[data-off] t
 .site-footer__base p { font-size: 12.5px; color: var(--text-2); }
 .brand--footer .sig { height: 48px; color: var(--ink); }
 
+.site-footer__base p a { color: inherit; }
+.toast {
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); z-index: 120; transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--gutter)); padding: 12px 18px; border-radius: 4px;
+  background: var(--ink); color: #fff; font-size: 14px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+
 /* ---------- chapters: one heading pattern for every section ---------- */
 .chapter, .section__head {
   position: relative; display: flex; justify-content: space-between; align-items: end; gap: 24px;

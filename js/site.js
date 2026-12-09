@@ -207,23 +207,40 @@
 
   /* ---------- share ---------- */
   function share() {
+    const shared = method => track('share', { method, content_type: 'artwork', item_id: location.pathname });
     $$('[data-popup]').forEach(a => a.addEventListener('click', e => {
       e.preventDefault();
+      shared(/pinterest/.test(a.href) ? 'Pinterest' : 'Facebook');
       window.open(a.href, 'share', 'width=760,height=640,noopener');
     }));
     const status = $('.share__status');
     const say = m => { if (status) { status.textContent = m; setTimeout(() => (status.textContent = ''), 2400); } };
     $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+      shared('Copy link');
       try { await navigator.clipboard.writeText(b.dataset.copy); say('Link copied'); }
       catch (e) { say(b.dataset.copy); }
     }));
     if (navigator.share) $$('[data-share]').forEach(b => {
       b.hidden = false;
-      b.addEventListener('click', () => navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {}));
+      b.addEventListener('click', () => { shared('Device share'); navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {}); });
     });
   }
 
   /* ---------- forms (contact: Web3Forms; Studio notes: MailerLite) ---------- */
+  /* ---------- analytics: Google Analytics events (no-ops on previews or after ?notrack=1) ---------- */
+  const track = (name, params) => { try { if (window.gtag) gtag('event', name, params || {}); } catch (e) {} };
+  window.lvTrack = track;
+  function notrack() {
+    const m = location.search.match(/[?&]notrack=([01])(&|$)/);
+    if (!m) return;
+    const t = document.createElement('p');
+    t.className = 'toast'; t.setAttribute('role', 'status');
+    t.textContent = m[1] === '1' ? 'Visits from this browser won\u2019t be counted.' : 'Visits from this browser will be counted again.';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4500);
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  }
+
   function forms() {
     $$('form.signup, form.contact-form').forEach(form => {
       const status = $('.form-status', form);
@@ -246,9 +263,11 @@
             const res = await fetch(form.action, { method: 'POST', body: new URLSearchParams(fd) });
             const json = await res.json();
             if (!json.success) throw new Error(json.message);
+            track('sign_up', { method: 'Studio notes' });
             done(); return;
           }
           const data = Object.fromEntries(new FormData(form));
+          let lead = null;
           // contact form: readable labels and a subject line that says what the inquiry is about
           if (form.classList.contains('contact-form')) {
             const type = $('#c-type'), work = $('#c-work');
@@ -257,10 +276,12 @@
             data.inquiry = about;
             if (piece) data.artwork = piece; else delete data.artwork;
             data.subject = `${about}${piece ? ' — ' + piece : ''} · lukevehorn.com`;
+            lead = { form: 'contact', inquiry: about, artwork: piece || '(none)' };
           }
           const res = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
           const json = await res.json();
           if (!json.success) throw new Error(json.message);
+          if (lead) track('generate_lead', lead);
           done();
         } catch (err) {
           status.classList.add('is-err');
@@ -334,5 +355,5 @@
     });
   }
 
-  intro(); header(); reveals(); rooms(); cycles(); browser(); artworkKeys(); lightbox(); share(); forms(); drips();
+  intro(); header(); reveals(); rooms(); cycles(); browser(); artworkKeys(); lightbox(); share(); forms(); drips(); notrack();
 })();

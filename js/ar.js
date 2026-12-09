@@ -42,7 +42,10 @@
     btn.classList.add('is-loading');
     try {
       const mv = await load();
-      if (mv.canActivateAR) mv.activateAR();
+      if (mv.canActivateAR) {
+        try { window.lvTrack && window.lvTrack('ar_view', { artwork: box.dataset.title }); } catch (e) {}
+        mv.activateAR();
+      }
       else note.textContent = "This device can't place 3D models with its camera.";
     } catch (e) {
       note.textContent = 'The 3D model could not be loaded. Please try again.';
