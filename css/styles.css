@@ -173,7 +173,8 @@ ul, ol { padding: 0; list-style: none; }
   .nav-open .site-header::before { background: #fff; }
   .site-nav.is-open { visibility: visible; opacity: 1; transition: opacity .3s; }
   .site-nav ul { flex-direction: column; gap: 4px; }
-  .site-nav ul.social { flex-direction: row; gap: 10px; margin-left: -9px; }
+  .site-nav ul.social { flex-direction: row; gap: 10px; }
+  .site-nav ul a[aria-current="page"]::before { display: none; }
   .site-nav ul a { font-size: 2rem; font-weight: 450; letter-spacing: -0.035em; display: block; padding: 6px 0; }
   .site-nav ul a::after { display: none; }
   .site-nav ul a[aria-current="page"] { color: var(--link); }
