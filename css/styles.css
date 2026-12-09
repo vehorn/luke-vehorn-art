@@ -120,9 +120,16 @@ ul, ol { padding: 0; list-style: none; }
 .site-header {
   position: sticky; top: 0; z-index: 50; height: var(--header-h);
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding: 0 var(--gutter); background: rgba(255,255,255,.94);
-  backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  padding: 0 var(--gutter);
   border-bottom: 1px solid transparent; transition: border-color .3s;
+}
+/* The frosted background lives on a pseudo-element: a backdrop-filter on the header itself
+   would trap the fixed-position mobile menu inside the header's 72px box. */
+.site-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: rgba(255,255,255,.94);
+  backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  transition: background-color .3s;
 }
 .site-header.is-scrolled { border-bottom-color: var(--line); }
 .brand { display: block; color: var(--ink); line-height: 0; }
@@ -159,8 +166,11 @@ ul, ol { padding: 0; list-style: none; }
   .site-nav {
     position: fixed; inset: var(--header-h) 0 0 0; background: #fff;
     flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 32px;
-    padding: 24px var(--gutter) 40px; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s;
+    padding: 24px var(--gutter) max(40px, env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain;
+    visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s;
   }
+  .nav-open .site-header::before { background: #fff; }
   .site-nav.is-open { visibility: visible; opacity: 1; transition: opacity .3s; }
   .site-nav ul { flex-direction: column; gap: 4px; }
   .site-nav ul a { font-size: 2rem; font-weight: 450; letter-spacing: -0.035em; display: block; padding: 6px 0; }
