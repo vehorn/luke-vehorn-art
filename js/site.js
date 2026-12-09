@@ -42,11 +42,14 @@
         const delay = dripAt + (offsets[i] || 0);
         const dur = 900 + L * 18;
         stub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay, fill: 'both' });
+        // the run's round tip waits under its letter: keep it invisible until the paint gathers there
+        run.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay, fill: 'both' });
         run.animate([{ transform: `translateY(${-L}px)` }, { transform: 'translateY(0)' }],
           { duration: dur, delay: delay + 160, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
         end = Math.max(end, delay + 160 + dur);
       });
       setTimeout(finish, end + 380);
+      el.classList.add('is-playing');   // everything is set to its starting point: show the signature
     } catch (e) { finish(); }
     el.addEventListener('click', finish);
     ['keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, finish, { once: true, passive: true }));
